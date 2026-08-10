@@ -11,8 +11,6 @@ coverage/
 *.log
 
 # Compiled binaries & Go test artifacts
-server
-src/server/cmd/server/server
 *.exe
 *.test
 *.out

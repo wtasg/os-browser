@@ -15,6 +15,7 @@ Create the base repository structure, build configuration, and environment files
 ## Tasks
 
 1. Create the directory layout:
+
    ```
    src/client/
    src/server/cmd/server/
@@ -43,6 +44,7 @@ Create the base repository structure, build configuration, and environment files
 
 4. Environment:
    - Create `.env.example` with the variables from plan.md §37 and §1:
+
      ```
      DATABASE_HOST=localhost
      DATABASE_PORT=5432
@@ -58,6 +60,7 @@ Create the base repository structure, build configuration, and environment files
 
      FILESYSTEM_ROOT=
      ```
+
    - `.gitignore` must exclude `.env` (verify it is not committed).
 
 5. Placeholder README (expanded in a later step).
@@ -65,6 +68,6 @@ Create the base repository structure, build configuration, and environment files
 ## Acceptance Criteria
 
 - `os-browser/src/client` and `os-browser/src/server` exist.
-- `go.mod` is valid (`go build ./...` succeeds on the stub).
+- `go.mod` is valid (`go build -o server.exe ./src/server/cmd/server` succeeds on the stub; the binary is named with a `.exe` suffix even on Linux so it never collides with the `src/server/` source tree).
 - `npm install` succeeds and `npm run dev` starts Vite on 25002 (a default placeholder page is fine).
 - `.env.example` matches the plan's variables; `.env` is git-ignored and not present.

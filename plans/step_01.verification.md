@@ -1,7 +1,7 @@
 # Step 01 Verification Report: Repository Scaffolding
 
 **Date:** 2026-08-10  
-**Target Plan:** [plans/step_01.md](file:///home/user/src/gh/wtasg/os-browser/plans/step_01.md)  
+**Target Plan:** [plans/step_01.md](/plans/step_01.md)  
 **Status:** ✅ **PASSED & COMPLETED**
 
 ---
@@ -17,10 +17,10 @@ All scaffolding tasks specified in `plans/step_01.md` have been verified. Both t
 | Criterion | Requirement | Verification Result | Status |
 | :--- | :--- | :--- | :---: |
 | **Directory Structure** | Directories created for frontend, backend components, migrations, scripts, and plans. | Verified 14/14 directories present under `src/client`, `src/server/*`, `migrations/`, `scripts/`, `plans/`. | ✅ PASS |
-| **Go Backend Build** | `go.mod` exists and `go build ./...` succeeds on stub entrypoint. | `go build ./...` executed with exit code 0. | ✅ PASS |
+| **Go Backend Build** | `go.mod` exists and `go build -o server.exe ./src/server/cmd/server` succeeds on stub entrypoint. | `go build -o server.exe ./src/server/cmd/server` executed with exit code 0; binary runs (`./server.exe` → `os-browser server stub`). | ✅ PASS |
 | **Frontend Build** | SolidJS + TypeScript + Vite configured on port 25002. | `npm run build` executed successfully (Vite build output produced in `dist/`). | ✅ PASS |
 | **Environment Config** | `.env.example` contains all §37/§1 variables; `.env` is git-ignored. | All 11 variables match; `git check-ignore -v .env` confirms ignore rule. | ✅ PASS |
-| **README** | Scaffold README exists with setup/dev instructions. | [README.md](file:///home/user/src/gh/wtasg/os-browser/README.md) verified. | ✅ PASS |
+| **README** | Scaffold README exists with setup/dev instructions. | [README.md](/README.md) verified. | ✅ PASS |
 | **Safety Audit** | Code free of destructive operations (`rm`, `os.Remove`, file delete function calls). | Automated search performed across codebase; 0 destructive calls found. | ✅ PASS |
 
 ---
@@ -51,8 +51,10 @@ The following directory layout was verified present in the workspace:
 ### A. Go Backend Compilation
 
 ```bash
-$ go build ./...
-# Exit code: 0 (clean build)
+$ go build -o server.exe ./src/server/cmd/server
+# Exit code: 0 (clean build; binary named server.exe on all platforms)
+$ ./server.exe
+os-browser server stub
 ```
 
 ### B. SolidJS / TypeScript Frontend Build

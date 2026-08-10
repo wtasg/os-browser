@@ -22,11 +22,21 @@ npm install
 ## Development
 
 ```bash
-# Backend
+# Backend (dev)
 go run ./src/server/cmd/server   # http://localhost:25001
 
-# Frontend
+# Frontend (dev)
 npm run dev                        # http://localhost:25002
+```
+
+## Build
+
+```bash
+# The backend binary is named server.exe on ALL platforms.
+# Linux ignores file extensions, and the .exe suffix keeps the binary
+# distinct from the src/server/ source tree.
+go build -o server.exe ./src/server/cmd/server
+./server.exe
 ```
 
 ## Testing

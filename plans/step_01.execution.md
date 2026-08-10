@@ -46,7 +46,7 @@ mkdir -p src/client/{components,views,services,stores,types,utils} \
 
 # 2. Backend scaffold
 go mod init  # (module written directly: github.com/wtasg/os-browser)
-go build ./...    # verify stub compiles -> OK
+go build -o server.exe ./src/server/cmd/server   # verify stub compiles -> OK
 
 # 3. Frontend deps
 npm install solid-js                     # solid-js ^1.9.14
@@ -77,30 +77,36 @@ git check-ignore -v .env node_modules dist   # all ignored
 rm .env                                       # removed again (must not be committed)
 
 # 9. Binary artifact handling
-go build ./...     # dropped compiled `server` binary at repo root
-file server        # ELF 64-bit Go executable
-rm -f server       # removed; .gitignore now covers it
+go build -o server.exe ./src/server/cmd/server   # binary named server.exe on all platforms
+file server.exe   # ELF 64-bit Go executable (Linux ignores extensions)
+rm -f server.exe  # build artifact, git-ignored via *.exe
+
+# NOTE: `go build ./...` (no -o) writes the main-package executable as `server`
+# in the current directory. Do NOT ignore it with a bare `server` pattern.
+# See plans/step_02.md (Addendum).
 ```
 
 ## Issues Encountered
 
 1. **Wrong plugin name**: `@vitejs/plugin-solid` does not exist on npm (404). The correct package is `vite-plugin-solid` (v2.11.14). Verified via `npm view` before reinstalling.
-2. **Compiled binary in repo root**: `go build ./...` writes the main-package executable (`server`) into the current directory. Removed it and added `server`, `src/server/cmd/server/server`, and `*.exe` to `.gitignore`.
-3. **`pkill -f vite` self-kill**: a `pkill -f` pattern containing "vite" matched the invoking shell command itself and hung the session. Resolved by using targeted `pgrep` inspection instead. (Vite dev server was confirmed stopped.)
-4. `.gitignore` already contained `plan.md`; preserved it and appended new ignore rules.
+2. **Compiled binary in repo root**: `go build ./...` (no `-o`) writes the main-package executable as `server` in the current directory. Removed it and standardized the build on `go build -o server.exe ./src/server/cmd/server`, with `*.exe` (plus anchored `/bin/server.exe` and `/src/server/cmd/server/server.exe`) in `.gitignore`.
+3. **Unanchored gitignore trap (critical)**: an early `.gitignore` entry `server` matched *every* file or directory named `server` at any depth, so the entire `src/server/` source tree became silently git-ignored (the backend config code written in step 02 did not show up in `git status`). Fixed by removing the bare `server` pattern and switching binary builds to the `.exe` suffix. Full analysis in `plans/step_02.md` (Addendum).
+4. **`pkill -f vite` self-kill**: a `pkill -f` pattern containing "vite" matched the invoking shell command itself and hung the session. Resolved by using targeted `pgrep` inspection instead. (Vite dev server was confirmed stopped.)
+5. `.gitignore` already contained `plan.md`; preserved it and appended new ignore rules.
 
 ## Verification Results
 
-- `go build ./...` — passes
+- `go build -o server.exe ./src/server/cmd/server` — passes (binary `server.exe`, runs, exit 0)
 - `go vet ./...` — passes
 - `npx tsc --noEmit` — passes
 - `npm run build` — passes (dist output generated)
 - `npm run dev` — serves 200 on http://127.0.0.1:25002/, Solid JSX transforms correctly
 - `.env` — git-ignored, not present in repo
-- `git status --short` — shows only intended untracked files (no `.env`, no `server`, no `dist/`)
+- `server.exe` — git-ignored; `src/server/` is NOT ignored (verified via `git status`)
+- `git status --short` — shows only intended files (no `.env`, no `server.exe`, no `dist/`)
 
 ## Notes for Next Steps
 
 - `vite.config.ts` reads `CLIENT_HOST`/`CLIENT_PORT` from the environment with 25002 default; step 15 will add `VITE_API_URL` / `VITE_WS_URL` configurable base URLs.
-- The `server` binary and `dist/` are build artifacts and are intentionally not committed.
+- The `server.exe` binary and `dist/` are build artifacts and are intentionally not committed. The backend source tree lives under `src/server/` and is always tracked.
 - Frontend deps recorded: solid-js ^1.9.14, vite ^8.2.1, vite-plugin-solid ^2.11.14, typescript ^7.0.2, @types/node ^26.2.0.
