@@ -62,6 +62,10 @@ func interfaceInfo(i net.Interface, addrs []net.Addr, wifi map[string]wirelessSt
 		Up:              i.Flags&net.FlagUp != 0,
 		Type:            classifyInterface(i, sysClassNet),
 		Wireless:        wirelessInterface(sysClassNet, i.Name),
+		// Empty slices, not nil: a nil []string marshals to null and the
+		// client models address lists as arrays (§16).
+		IPv4: make([]string, 0, len(addrs)),
+		IPv6: make([]string, 0, len(addrs)),
 	}
 	global := false
 	for _, a := range addrs {

@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar';
 import { viewStore } from './stores/view';
 import DisksView from './views/DisksView';
 import FilesView from './views/FilesView';
+import NetworkView from './views/NetworkView';
 import RecentFilesView from './views/RecentFilesView';
 import SearchView from './views/SearchView';
 
@@ -30,8 +31,7 @@ export default function App() {
                 <DisksView />
               </Match>
               <Match when={page() === 'network'}>
-                <h2>Network</h2>
-                <p>Network view lands in a later step.</p>
+                <NetworkView />
               </Match>
               <Match when={page() === 'recent'}>
                 <RecentFilesView />

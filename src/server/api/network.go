@@ -6,6 +6,16 @@ import (
 	"github.com/wtasg/os-browser/src/server/network"
 )
 
+// nonNil returns an empty slice instead of nil so list endpoints always
+// marshal `[]` rather than `null` — the client models every collection as an
+// array and renders "empty subsystem" states from it.
+func nonNil[T any](items []T) []T {
+	if items == nil {
+		return []T{}
+	}
+	return items
+}
+
 func (s *Server) handleNetworkInterfaces(w http.ResponseWriter, r *http.Request) {
 	if s.network == nil {
 		writeJSON(w, http.StatusOK, []network.NetworkInterface{})
@@ -16,7 +26,7 @@ func (s *Server) handleNetworkInterfaces(w http.ResponseWriter, r *http.Request)
 		writeError(w, "", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, items)
+	writeJSON(w, http.StatusOK, nonNil(items))
 }
 
 func (s *Server) handleNetworkConnections(w http.ResponseWriter, r *http.Request) {
@@ -29,7 +39,7 @@ func (s *Server) handleNetworkConnections(w http.ResponseWriter, r *http.Request
 		writeError(w, "", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, items)
+	writeJSON(w, http.StatusOK, nonNil(items))
 }
 
 func (s *Server) handleNetworkBluetooth(w http.ResponseWriter, r *http.Request) {
@@ -42,7 +52,7 @@ func (s *Server) handleNetworkBluetooth(w http.ResponseWriter, r *http.Request) 
 		writeError(w, "", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, items)
+	writeJSON(w, http.StatusOK, nonNil(items))
 }
 
 func (s *Server) handleNetworkUSB(w http.ResponseWriter, r *http.Request) {
@@ -55,5 +65,5 @@ func (s *Server) handleNetworkUSB(w http.ResponseWriter, r *http.Request) {
 		writeError(w, "", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, items)
+	writeJSON(w, http.StatusOK, nonNil(items))
 }

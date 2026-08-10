@@ -797,6 +797,74 @@ body,
   outline: 1px solid #88f;
 }
 
+/* --- Network (§16, §20, step 26) --- */
+.net-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.net-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.net-section-title {
+  margin: 0;
+  font-size: 0.95em;
+  font-weight: 600;
+}
+
+.net-empty {
+  border: 1px solid #8884;
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.net-table {
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  border: 1px solid #8884;
+  border-radius: 4px;
+}
+
+.net-row {
+  display: grid;
+  grid-template-columns:
+    minmax(120px, 1.2fr) minmax(80px, 0.8fr) minmax(140px, 1fr)
+    minmax(130px, 1.2fr) minmax(160px, 1.2fr) minmax(60px, 0.5fr);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #8884;
+}
+
+.net-row-wifi,
+.net-row-bt,
+.net-row-usb {
+  grid-template-columns: minmax(120px, 1fr) minmax(140px, 1.4fr) minmax(160px, 1.4fr) minmax(100px, 0.8fr);
+}
+
+.net-row:last-child {
+  border-bottom: 0;
+}
+
+.net-header {
+  position: sticky;
+  top: 0;
+  background: inherit;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
+.net-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* --- File preview (§14, §44) --- */
 .file-preview {
   flex: 1;

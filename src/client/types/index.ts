@@ -104,6 +104,7 @@ export interface USBDevice {
   bus: string;
   device: string;
   name: string;
+  vendor: string;
 }
 
 export interface RecentFile {

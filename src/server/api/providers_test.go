@@ -215,6 +215,25 @@ func TestNetworkProviderNilEmpty(t *testing.T) {
 	}
 }
 
+// TestNetworkNilSlicesMarshalEmpty asserts a provider that returns nil slices
+// still yields `[]` on the wire — the Linux provider does this for Bluetooth
+// (and USB) when no adapters/devices exist, and the client models every
+// collection as an array (plan.md §16).
+func TestNetworkNilSlicesMarshalEmpty(t *testing.T) {
+	fn := &fakeNetwork{} // all fields nil
+	ts := newTestServer(t, t.TempDir(), WithNetwork(fn))
+
+	for _, p := range []string{"/api/network/interfaces", "/api/network/connections", "/api/network/bluetooth", "/api/network/usb"} {
+		resp, body := do(t, http.MethodGet, ts.URL, p, "")
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s status = %d", p, resp.StatusCode)
+		}
+		if strings.TrimSpace(string(body)) != "[]" {
+			t.Errorf("%s body = %s, want []", p, body)
+		}
+	}
+}
+
 func TestGitInfo(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "proj")

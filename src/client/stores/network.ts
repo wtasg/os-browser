@@ -32,7 +32,10 @@ export function createNetworkStore(client: typeof api = api): NetworkStore {
     return err instanceof ApiError ? err.message : String(err);
   }
 
+  let requestId = 0;
+
   async function load(): Promise<void> {
+    const id = ++requestId;
     setState({ loading: true, error: null });
     try {
       const [interfaces, connections, bluetooth, usb] = await Promise.all([
@@ -41,8 +44,23 @@ export function createNetworkStore(client: typeof api = api): NetworkStore {
         client.networkBluetooth(),
         client.networkUsb(),
       ]);
-      setState({ interfaces, connections, bluetooth, usb, loading: false });
+      if (id !== requestId) {
+        return;
+      }
+      setState({
+        // Collections are modeled as arrays (§16); coerce a null payload
+        // (legacy/mock servers) to an empty array so empty subsystems render
+        // their empty state instead of breaking.
+        interfaces: interfaces ?? [],
+        connections: connections ?? [],
+        bluetooth: bluetooth ?? [],
+        usb: usb ?? [],
+        loading: false,
+      });
     } catch (err) {
+      if (id !== requestId) {
+        return;
+      }
       setState({ loading: false, error: message(err) });
     }
   }
