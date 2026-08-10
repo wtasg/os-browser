@@ -191,6 +191,44 @@ body,
   font-weight: 600;
 }
 
+/* --- Live connection indicator (§22, step 27) --- */
+.conn-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8em;
+  opacity: 0.75;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #8884;
+}
+
+.conn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #888;
+  flex: none;
+}
+
+.conn-connected .conn-dot {
+  background: #4caf50;
+}
+
+.conn-reconnecting .conn-dot {
+  background: #ffb300;
+}
+
+.conn-connecting .conn-dot {
+  background: #888;
+}
+
+.conn-closed .conn-dot {
+  background: #f44336;
+}
+
+
 /* --- Content + details panel (§18, §43) --- */
 .content {
   display: grid;

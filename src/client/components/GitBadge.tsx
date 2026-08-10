@@ -1,30 +1,36 @@
-import { createSignal, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
 import { api } from '../services/api';
+import { gitCache } from '../services/gitCache';
 import type { GitInfo } from '../types';
 
 // Lazy Git indicator (plan.md §15, §34). Git info is fetched per directory
 // via /api/git/info only when the badge is rendered, never while the listing
-// is being built, and results are cached by path so revisits don't refetch.
-
-const cache = new Map<string, GitInfo | null>();
+// is being built, and cached in the shared gitCache so revisits don't refetch.
+// The badge subscribes to the cache version; when the event layer invalidates
+// its path on filesystem.changed it refetches, so live edits update the badge.
 
 export default function GitBadge(props: { path: string }) {
-  const [info, setInfo] = createSignal<GitInfo | null | undefined>(cache.get(props.path));
+  const [info, setInfo] = createSignal<GitInfo | null | undefined>(gitCache.get(props.path));
 
-  onMount(async () => {
-    if (cache.has(props.path)) {
-      setInfo(cache.get(props.path) ?? null);
+  createEffect(() => {
+    gitCache.version();
+    const cached = gitCache.get(props.path);
+    if (cached !== undefined) {
+      setInfo(cached);
       return;
     }
-    let git: GitInfo | null = null;
-    try {
-      const result = await api.gitInfo(props.path);
-      git = result ?? null;
-    } catch {
-      git = null;
-    }
-    cache.set(props.path, git);
-    setInfo(git);
+    setInfo(undefined);
+    void (async () => {
+      let git: GitInfo | null = null;
+      try {
+        const result = await api.gitInfo(props.path);
+        git = result ?? null;
+      } catch {
+        git = null;
+      }
+      gitCache.set(props.path, git);
+      setInfo(git);
+    })();
   });
 
   return (

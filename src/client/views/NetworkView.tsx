@@ -1,8 +1,7 @@
-import { createEffect, For, onCleanup, Show } from 'solid-js';
+import { createEffect, For, Show } from 'solid-js';
 import type { JSX } from 'solid-js';
 import { networkStore } from '../stores/network';
 import { viewStore } from '../stores/view';
-import { events } from '../services/websocket';
 import type { NetworkInterface, USBDevice } from '../types';
 
 // Network view (plan.md §16, §20, §45): structured Linux network/device
@@ -11,8 +10,9 @@ import type { NetworkInterface, USBDevice } from '../types';
 // than being forced into filesystem components; the global view selector
 // (List | Tree | Directory) has nothing hierarchical to switch here, exactly
 // as with the flat Disks view. Missing subsystems render a clean empty state,
-// unavailable fields render as —, never invented values. Refreshes on entry
-// and on network.changed / usb.changed / bluetooth.changed events (§22).
+// unavailable fields render as —, never invented values. Loads on entry;
+// network.changed / usb.changed / bluetooth.changed events refresh the store
+// globally (step 27).
 
 function joinAddrs(addrs: string[] | null | undefined): string {
   return addrs && addrs.length > 0 ? addrs.join(', ') : '—';
@@ -46,22 +46,13 @@ function Section(props: { title: string; empty: boolean; emptyText: string; chil
 export default function NetworkView() {
   const s = () => networkStore.state;
 
-  // Load on view entry and stay fresh while visible: the backend poller emits
-  // network.changed / usb.changed / bluetooth.changed when a subsystem's
-  // observed state differs (§22). One reload covers all four collections.
+  // Load on view entry. Live refresh on network/usb/bluetooth.changed is wired
+  // globally in stores/events (step 27) so the store stays WebSocket-free and
+  // fresh regardless of which page is visible.
   createEffect(() => {
-    if (viewStore.state.page !== 'network') {
-      return;
+    if (viewStore.state.page === 'network') {
+      void networkStore.load();
     }
-    void networkStore.load();
-    const offNetwork = events.on('network.changed', () => void networkStore.load());
-    const offUsb = events.on('usb.changed', () => void networkStore.load());
-    const offBluetooth = events.on('bluetooth.changed', () => void networkStore.load());
-    onCleanup(() => {
-      offNetwork();
-      offUsb();
-      offBluetooth();
-    });
   });
 
   const wireless = () => s().interfaces.filter((nic) => nic.wireless);

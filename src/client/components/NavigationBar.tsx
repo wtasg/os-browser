@@ -1,9 +1,11 @@
 import Breadcrumbs from './Breadcrumbs';
+import ConnectionIndicator from './ConnectionIndicator';
 import ViewSelector from './ViewSelector';
 import { navigationStore } from '../stores/navigation';
 
 // Top navigation bar (plan.md §18, §43): back/forward history controls,
-// breadcrumbs, and the global view selector.
+// breadcrumbs, the global view selector, and the live-update connection
+// indicator.
 
 export default function NavigationBar() {
   return (
@@ -28,6 +30,7 @@ export default function NavigationBar() {
       </div>
       <Breadcrumbs />
       <ViewSelector />
+      <ConnectionIndicator />
     </div>
   );
 }

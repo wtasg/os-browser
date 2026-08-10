@@ -4,9 +4,20 @@ import type { EventMessage } from '../types';
 export type EventType = EventMessage['type'];
 export type EventHandler = (event: EventMessage) => void;
 
+// Connection lifecycle for the live event channel (plan.md §22, step 27).
+// The UI shows a subtle connected/reconnecting indicator and the app keeps
+// working on REST alone while disconnected — this status only describes the
+// WebSocket, never app health.
+export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'closed';
+
+export type StatusHandler = (status: ConnectionStatus) => void;
+
 export interface EventClient {
   // on subscribes to one event type and returns an unsubscribe function.
   on(type: EventType, handler: EventHandler): () => void;
+  // onStatusChange subscribes to connection-state transitions.
+  onStatusChange(handler: StatusHandler): () => void;
+  getStatus(): ConnectionStatus;
   // send publishes a message to the backend (currently consumed only for
   // pings; exposed for future client→server messages).
   send(payload: EventMessage): void;
@@ -24,11 +35,23 @@ const MAX_DELAY = 8000;
 export function createEventClient(baseUrl: string): EventClient {
   const root = baseUrl.replace(/\/+$/, '');
   const handlers = new Map<EventType, Set<EventHandler>>();
+  const statusHandlers = new Set<StatusHandler>();
 
   let socket: WebSocket | null = null;
   let closed = false;
   let reconnectDelay = MIN_DELAY;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let status: ConnectionStatus = 'connecting';
+
+  function setStatus(next: ConnectionStatus): void {
+    if (status === next) {
+      return;
+    }
+    status = next;
+    for (const handler of [...statusHandlers]) {
+      handler(next);
+    }
+  }
 
   function dispatch(event: EventMessage): void {
     const set = handlers.get(event.type);
@@ -54,12 +77,14 @@ export function createEventClient(baseUrl: string): EventClient {
     });
     socket.addEventListener('open', () => {
       reconnectDelay = MIN_DELAY;
+      setStatus('connected');
     });
     socket.addEventListener('close', () => {
       socket = null;
       if (!closed) {
         reconnectTimer = setTimeout(connect, reconnectDelay);
         reconnectDelay = Math.min(reconnectDelay * 2, MAX_DELAY);
+        setStatus('reconnecting');
       }
     });
     socket.addEventListener('error', () => {
@@ -80,6 +105,13 @@ export function createEventClient(baseUrl: string): EventClient {
       return () => set?.delete(handler);
     },
 
+    onStatusChange(handler) {
+      statusHandlers.add(handler);
+      return () => statusHandlers.delete(handler);
+    },
+
+    getStatus: () => status,
+
     send(payload) {
       if (socket && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify(payload));
@@ -94,6 +126,7 @@ export function createEventClient(baseUrl: string): EventClient {
       }
       socket?.close();
       socket = null;
+      setStatus('closed');
     },
   };
 }

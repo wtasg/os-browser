@@ -1,8 +1,7 @@
-import { createEffect, For, onCleanup, Show } from 'solid-js';
+import { createEffect, For, Show } from 'solid-js';
 import { disksStore } from '../stores/disks';
 import { navigationStore } from '../stores/navigation';
 import { viewStore } from '../stores/view';
-import { events } from '../services/websocket';
 import { formatSize } from '../utils/format';
 import type { Disk } from '../types';
 
@@ -12,7 +11,7 @@ import type { Disk } from '../types';
 // mount with a root-relative path — i.e. the mount lives inside the home
 // filesystem root. Non-navigable rows (system mounts, /mnt/usb, …) render no
 // click handler, so this page can never be used to escape the boundary.
-// Refreshes on entry and on disk.changed events (§22).
+// Loads on entry; disk.changed events refresh the store globally (step 27).
 
 function navigateTo(d: Disk): void {
   if (!d.path) {
@@ -37,15 +36,13 @@ function yesNo(flag: boolean): string {
 export default function DisksView() {
   const s = () => disksStore.state;
 
-  // Load on view entry and stay fresh while visible: disk.changed events from
-  // the poller (mount/unmount, size changes) trigger a reload (§22).
+  // Load on view entry. Live refresh on disk.changed is wired globally in
+  // stores/events (step 27) so the store stays WebSocket-free and fresh
+  // regardless of which page is visible.
   createEffect(() => {
-    if (viewStore.state.page !== 'disks') {
-      return;
+    if (viewStore.state.page === 'disks') {
+      void disksStore.load();
     }
-    void disksStore.load();
-    const off = events.on('disk.changed', () => void disksStore.load());
-    onCleanup(off);
   });
 
   return (
