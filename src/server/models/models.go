@@ -43,17 +43,20 @@ type ListOptions struct {
 }
 
 type SearchOptions struct {
-	Query      string `json:"query"`
-	Root       string `json:"root,omitempty"`
-	MaxResults int    `json:"max_results,omitempty"`
+	Query        string `json:"query"`
+	Root         string `json:"root,omitempty"`
+	MaxResults   int    `json:"max_results,omitempty"`
+	MaxFileBytes int    `json:"max_file_bytes,omitempty"`
+	TextSearch   bool   `json:"text_search,omitempty"`
 }
 
 type SearchResult struct {
-	Path     string    `json:"path"`
-	Name     string    `json:"name"`
-	Type     EntryType `json:"type"`
-	Size     int64     `json:"size"`
-	Modified time.Time `json:"modified"`
-	Line     int       `json:"line,omitempty"`
-	LineText string    `json:"line_text,omitempty"`
+	Path         string    `json:"path"`
+	AbsolutePath string    `json:"absolute_path"`
+	Name         string    `json:"name"`
+	Type         EntryType `json:"type"`
+	Size         int64     `json:"size"`
+	Modified     time.Time `json:"modified"`
+	Line         int       `json:"line,omitempty"`
+	LineText     string    `json:"line_text,omitempty"`
 }

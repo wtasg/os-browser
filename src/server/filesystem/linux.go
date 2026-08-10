@@ -223,10 +223,3 @@ func (fs *LinuxFilesystem) Read(ctx context.Context, logical string) (io.ReadClo
 	}
 	return f, nil
 }
-
-func (fs *LinuxFilesystem) Search(ctx context.Context, options models.SearchOptions) ([]models.SearchResult, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	return nil, ErrNotImplemented
-}
