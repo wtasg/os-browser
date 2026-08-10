@@ -63,6 +63,9 @@ export interface ApiClient {
   networkBluetooth(): Promise<BluetoothDevice[]>;
   networkUsb(): Promise<USBDevice[]>;
   gitInfo(path: string): Promise<GitInfo | null>;
+  // fileUrl returns the absolute URL for a file's raw bytes (native PDF
+  // viewer, image/SVG tags) via the read-only /api/filesystem/raw endpoint.
+  fileUrl(path: string): string;
   recentList(limit?: number): Promise<RecentFile[]>;
   recentAdd(path: string, fileType?: string): Promise<RecentFile[]>;
   settingsGet(): Promise<Settings>;
@@ -159,6 +162,9 @@ export function createApi(baseUrl: string): ApiClient {
 
     gitInfo: (path) =>
       getJSON<GitInfo | null>(`/api/git/info${buildQuery({ path: wirePath(path) })}`),
+
+    fileUrl: (path) =>
+      `${root}/api/filesystem/raw${buildQuery({ path: wirePath(path) })}`,
 
     recentList: (limit) => getJSON<RecentFile[]>(`/api/recent${buildQuery({ limit })}`),
 

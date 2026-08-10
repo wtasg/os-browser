@@ -25,6 +25,7 @@ func TestNoDestructiveFilesystemRoutes(t *testing.T) {
 		"/api/filesystem/list",
 		"/api/filesystem/stat",
 		"/api/filesystem/read",
+		"/api/filesystem/raw",
 		"/api/filesystem/search",
 		"/api/filesystem/text-search",
 	}
@@ -79,6 +80,7 @@ func TestReadOnlyVerbsOnly(t *testing.T) {
 		"/api/filesystem/list",
 		"/api/filesystem/stat",
 		"/api/filesystem/read",
+		"/api/filesystem/raw",
 		"/api/filesystem/search",
 		"/api/filesystem/text-search",
 	}

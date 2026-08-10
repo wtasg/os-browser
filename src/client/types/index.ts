@@ -10,8 +10,9 @@ export type ActivePage = 'filesystem' | 'disks' | 'network' | 'recent' | 'search
 export type SortField = 'name' | 'size' | 'type' | 'modified';
 export type SortDirection = 'asc' | 'desc';
 
-// File preview modes (§32).
-export type PreviewMode = 'text' | 'markdown' | 'pdf' | 'image';
+// File preview modes (§14, §32, §44). 'unsupported' is shown for files
+// outside the MVP format list — never executed or downloaded.
+export type PreviewMode = 'text' | 'markdown' | 'pdf' | 'image' | 'unsupported';
 
 export interface GitInfo {
   is_git_repository: boolean;

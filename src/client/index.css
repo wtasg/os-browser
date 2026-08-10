@@ -371,7 +371,6 @@ body,
 
 .state-error,
 .state-info,
-.preview-note,
 .stub {
   color: #888;
   padding: 8px;
@@ -497,5 +496,171 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
+}
+
+/* --- File preview (§14, §44) --- */
+.file-preview {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.preview-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #8884;
+}
+
+.preview-filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-mode {
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
+.preview-header button {
+  margin-left: auto;
+  border: 1px solid #8884;
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0 6px;
+}
+
+.preview-toolbar {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px 0;
+}
+
+.preview-tool {
+  border: 1px solid #8884;
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 2px 8px;
+}
+
+.preview-tool.active {
+  background: #88f2;
+  border-color: #88f8;
+}
+
+.text-viewer,
+.markdown-viewer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+}
+
+.text-viewer pre,
+.markdown-source {
+  margin: 0;
+  padding: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.9em;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.markdown-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  overflow: auto;
+  padding: 0 8px 8px;
+}
+
+.markdown-split .markdown-source,
+.markdown-split .markdown-rendered {
+  border: 1px solid #8884;
+  border-radius: 4px;
+  min-width: 0;
+}
+
+.markdown-rendered {
+  padding: 10px;
+  overflow: auto;
+  line-height: 1.5;
+}
+
+.markdown-rendered h1,
+.markdown-rendered h2,
+.markdown-rendered h3 {
+  margin: 0.6em 0 0.3em;
+}
+
+.markdown-rendered pre {
+  padding: 8px;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  overflow: auto;
+  font-size: 0.9em;
+}
+
+.markdown-rendered code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.markdown-rendered blockquote {
+  margin: 0.4em 0;
+  padding: 0 0.8em;
+  border-left: 3px solid #8888;
+  opacity: 0.9;
+}
+
+.markdown-rendered hr {
+  border: 0;
+  border-top: 1px solid #8888;
+  margin: 0.8em 0;
+}
+
+.markdown-rendered a {
+  color: #66f;
+}
+
+.truncation-note {
+  margin: 0;
+  padding: 6px 10px;
+  border-top: 1px solid #8884;
+  font-size: 0.9em;
+  opacity: 0.7;
+}
+
+.pdf-viewer {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #0002;
+}
+
+.image-viewer {
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0 auto;
+  display: block;
 }
 

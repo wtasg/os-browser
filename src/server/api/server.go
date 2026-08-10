@@ -84,6 +84,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/filesystem/list", s.handleList)
 	mux.HandleFunc("GET /api/filesystem/stat", s.handleStat)
 	mux.HandleFunc("GET /api/filesystem/read", s.handleRead)
+	mux.HandleFunc("GET /api/filesystem/raw", s.handleRaw)
 	mux.HandleFunc("GET /api/filesystem/search", s.handleSearch)
 	mux.HandleFunc("GET /api/filesystem/text-search", s.handleTextSearch)
 	mux.HandleFunc("GET /api/disks", s.handleDisks)

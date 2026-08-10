@@ -299,6 +299,112 @@ func TestReadDirectoryRejected(t *testing.T) {
 	}
 }
 
+func TestRawContentType(t *testing.T) {
+	root := t.TempDir()
+	content := "hello raw\n"
+	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ts := newTestServer(t, root)
+
+	resp, body := get(t, ts.URL, "/api/filesystem/raw?path=a.txt")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	if ct := resp.Header.Get("Content-Type"); ct != "text/plain; charset=utf-8" {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	if cd := resp.Header.Get("Content-Disposition"); cd != "inline" {
+		t.Errorf("Content-Disposition = %q, want inline", cd)
+	}
+	if got := resp.Header.Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Errorf("X-Content-Type-Options = %q", got)
+	}
+	if string(body) != content {
+		t.Errorf("body = %q, want %q", body, content)
+	}
+}
+
+func TestRawPreviewContentTypes(t *testing.T) {
+	root := t.TempDir()
+	cases := map[string]string{
+		"doc.pdf":      "application/pdf",
+		"img.png":      "image/png",
+		"photo.jpg":    "image/jpeg",
+		"photo.jpeg":   "image/jpeg",
+		"readme.md":    "text/markdown; charset=utf-8",
+		"data.unknown": "application/octet-stream",
+	}
+	for name := range cases {
+		if err := os.WriteFile(filepath.Join(root, name), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ts := newTestServer(t, root)
+
+	for name, want := range cases {
+		resp, _ := get(t, ts.URL, "/api/filesystem/raw?path="+name)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s status = %d", name, resp.StatusCode)
+		}
+		if ct := resp.Header.Get("Content-Type"); ct != want {
+			t.Errorf("%s Content-Type = %q, want %q", name, ct, want)
+		}
+	}
+}
+
+func TestRawSvgHardened(t *testing.T) {
+	root := t.TempDir()
+	svg := `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect width="1" height="1"/></svg>`
+	if err := os.WriteFile(filepath.Join(root, "icon.svg"), []byte(svg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ts := newTestServer(t, root)
+
+	resp, body := get(t, ts.URL, "/api/filesystem/raw?path=icon.svg")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	if ct := resp.Header.Get("Content-Type"); ct != "image/svg+xml" {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	csp := resp.Header.Get("Content-Security-Policy")
+	if !strings.Contains(csp, "default-src 'none'") || !strings.Contains(csp, "script-src 'none'") {
+		t.Errorf("SVG CSP = %q, want script blocking (body=%s)", csp, body)
+	}
+	if string(body) != svg {
+		t.Errorf("body = %q, want %q", body, svg)
+	}
+}
+
+func TestRawNotFound(t *testing.T) {
+	ts := newTestServer(t, t.TempDir())
+	resp, body := get(t, ts.URL, "/api/filesystem/raw?path=missing.png")
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404 (body=%s)", resp.StatusCode, body)
+	}
+	e := decodeError(t, body)
+	if e.Error.Code != "not_found" {
+		t.Errorf("code = %q, want not_found", e.Error.Code)
+	}
+}
+
+func TestRawDirectoryRejected(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ts := newTestServer(t, root)
+	resp, body := get(t, ts.URL, "/api/filesystem/raw?path=sub")
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (body=%s)", resp.StatusCode, body)
+	}
+	e := decodeError(t, body)
+	if e.Error.Code != "bad_request" {
+		t.Errorf("code = %q, want bad_request", e.Error.Code)
+	}
+}
+
 func TestSearch(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "report.txt"), []byte("quarterly numbers\n"), 0o644); err != nil {

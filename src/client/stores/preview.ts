@@ -35,7 +35,10 @@ export function createPreviewStore(client: typeof api = api): PreviewStore {
   }
 
   // open shows the file. Text and markdown previews load their content here;
-  // image/pdf previews only need the path (rendered by the view).
+  // image/pdf previews only need the path (rendered by the view). Supported
+  // files that open successfully are recorded in recents (§13); unsupported
+  // files show the "Unsupported file type" state and are never fetched or
+  // executed (§44).
   async function open(path: string): Promise<void> {
     const mode = detectPreviewModeForPath(path);
     setState({
@@ -43,19 +46,24 @@ export function createPreviewStore(client: typeof api = api): PreviewStore {
       mode,
       content: null,
       truncated: false,
-      loading: true,
+      loading: mode === 'text' || mode === 'markdown',
       error: null,
     });
+    if (mode === 'unsupported') {
+      return;
+    }
     if (mode === 'text' || mode === 'markdown') {
       try {
         const read = await client.fsRead(path);
         setState({ content: read.content, truncated: read.truncated, loading: false });
       } catch (err) {
         setState({ loading: false, error: message(err) });
+        return;
       }
-      return;
     }
-    setState({ loading: false });
+    // Best-effort: recording a recent entry must never break the preview
+    // (e.g. storage unavailable) — fire-and-forget and swallow the result.
+    void client.recentAdd(path, mode).catch(() => undefined);
   }
 
   function close(): void {

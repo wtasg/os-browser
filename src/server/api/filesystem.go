@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -87,6 +88,64 @@ func (s *Server) handleRead(w http.ResponseWriter, r *http.Request) {
 		Truncated: truncated,
 		Content:   content,
 	})
+}
+
+// previewContentTypes maps the supported preview extensions (plan.md §14) to
+// the Content-Type served by the raw endpoint. Unknown types fall back to a
+// generic binary type so the browser treats them as opaque bytes.
+var previewContentTypes = map[string]string{
+	"txt":      "text/plain; charset=utf-8",
+	"md":       "text/markdown; charset=utf-8",
+	"markdown": "text/markdown; charset=utf-8",
+	"pdf":      "application/pdf",
+	"png":      "image/png",
+	"jpg":      "image/jpeg",
+	"jpeg":     "image/jpeg",
+	"gif":      "image/gif",
+	"webp":     "image/webp",
+	"bmp":      "image/bmp",
+	"avif":     "image/avif",
+	"svg":      "image/svg+xml",
+}
+
+// svgCSP is applied to SVG responses so that arbitrary active content inside
+// a document cannot compromise the app: no scripts, no external resources,
+// only inline styles and data: images (plan.md §14 "SVG should be treated
+// carefully").
+const svgCSP = "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; " +
+	"img-src data:; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+
+func previewContentType(logical string) string {
+	ext := strings.ToLower(filepath.Ext(logical))
+	if ct, ok := previewContentTypes[strings.TrimPrefix(ext, ".")]; ok {
+		return ct
+	}
+	return "application/octet-stream"
+}
+
+// handleRaw streams a file's raw bytes for native viewers (PDF iframe, image
+// tags, SVG documents). Unlike /api/filesystem/read it is not bounded by
+// readLimit: PDFs and images are streamed to the browser, which renders them
+// natively. It shares the same read-only, boundary-checked Read() path.
+func (s *Server) handleRaw(w http.ResponseWriter, r *http.Request) {
+	p := r.URL.Query().Get("path")
+
+	rc, err := s.fs.Read(r.Context(), p)
+	if err != nil {
+		writeError(w, p, err)
+		return
+	}
+	defer rc.Close()
+
+	ct := previewContentType(p)
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Content-Disposition", "inline")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if ct == "image/svg+xml" {
+		w.Header().Set("Content-Security-Policy", svgCSP)
+	}
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.Copy(w, rc)
 }
 
 func readLimited(rc io.Reader, limit int) (string, bool) {

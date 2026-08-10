@@ -1,6 +1,7 @@
 import { createEffect, Match, Show, Switch } from 'solid-js';
 import DirectoryView, { type GridEntry, type GridStatus } from '../components/DirectoryView';
 import FileList from '../components/FileList';
+import FilePreview from '../components/FilePreview';
 import FileTree from '../components/FileTree';
 import { detailsStore } from '../stores/details';
 import { filesystemStore } from '../stores/filesystem';
@@ -66,31 +67,31 @@ export default function FilesView() {
   const partial = (): boolean =>
     !filesystemStore.state.complete && filesystemStore.state.items.length > 0;
 
+  const listing = () => (
+    <Switch>
+      <Match when={viewStore.state.mode === 'tree'}>
+        <FileTree />
+      </Match>
+      <Match when={viewStore.state.mode === 'directory'}>
+        <DirectoryView
+          items={entries()}
+          selectedKey={filesystemStore.state.selectedPath}
+          onSelect={(entry) => select(entry.data)}
+          onOpen={(entry) => open(entry.data)}
+          status={status()}
+          partial={partial()}
+        />
+      </Match>
+      <Match when={viewStore.state.mode === 'list'}>
+        <FileList />
+      </Match>
+    </Switch>
+  );
+
   return (
     <div class="files-view">
-      <Switch>
-        <Match when={viewStore.state.mode === 'tree'}>
-          <FileTree />
-        </Match>
-        <Match when={viewStore.state.mode === 'directory'}>
-          <DirectoryView
-            items={entries()}
-            selectedKey={filesystemStore.state.selectedPath}
-            onSelect={(entry) => select(entry.data)}
-            onOpen={(entry) => open(entry.data)}
-            status={status()}
-            partial={partial()}
-          />
-        </Match>
-        <Match when={viewStore.state.mode === 'list'}>
-          <FileList />
-        </Match>
-      </Switch>
-      <Show when={previewStore.state.path}>
-        <p class="preview-note">
-          Preview: {previewStore.state.path} ({previewStore.state.mode}) — full viewer lands in a
-          later step.
-        </p>
+      <Show when={previewStore.state.path} fallback={listing()}>
+        <FilePreview />
       </Show>
     </div>
   );
