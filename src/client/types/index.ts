@@ -66,6 +66,10 @@ export interface Disk {
   usage_percent: number;
   read_only: boolean;
   removable: boolean;
+  // path is the canonical root-relative location when the mount is reachable
+  // inside the home filesystem root, "" when it is not (§19). Only navigable
+  // mounts ever get a path, so the UI can never route outside the boundary.
+  path: string;
 }
 
 export interface NetworkInterface {

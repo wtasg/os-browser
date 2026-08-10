@@ -3,6 +3,7 @@ import DetailsPanel from './components/DetailsPanel';
 import NavigationBar from './components/NavigationBar';
 import Sidebar from './components/Sidebar';
 import { viewStore } from './stores/view';
+import DisksView from './views/DisksView';
 import FilesView from './views/FilesView';
 import RecentFilesView from './views/RecentFilesView';
 import SearchView from './views/SearchView';
@@ -26,8 +27,7 @@ export default function App() {
                 <FilesView />
               </Match>
               <Match when={page() === 'disks'}>
-                <h2>Disks</h2>
-                <p>Disk view lands in a later step.</p>
+                <DisksView />
               </Match>
               <Match when={page() === 'network'}>
                 <h2>Network</h2>

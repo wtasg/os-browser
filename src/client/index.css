@@ -733,6 +733,70 @@ body,
   opacity: 0.9;
 }
 
+/* --- Disks (§6, §19, step 25) --- */
+.disks-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.disks-table {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid #8884;
+  border-radius: 4px;
+}
+
+.disks-row {
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 2fr) minmax(140px, 1.6fr) minmax(90px, 1fr)
+    minmax(80px, 0.8fr) minmax(80px, 0.8fr) minmax(90px, 0.8fr)
+    minmax(70px, 0.6fr) minmax(70px, 0.6fr) minmax(70px, 0.6fr);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #8884;
+}
+
+.disks-row:last-child {
+  border-bottom: 0;
+}
+
+.disks-header {
+  position: sticky;
+  top: 0;
+  background: inherit;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
+.disks-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.disks-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.disks-navigable {
+  cursor: pointer;
+}
+
+.disks-navigable:hover {
+  background: #8882;
+}
+
+.disks-navigable:focus {
+  outline: 1px solid #88f;
+}
+
 /* --- File preview (§14, §44) --- */
 .file-preview {
   flex: 1;

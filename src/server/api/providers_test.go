@@ -134,8 +134,9 @@ func TestDisksWithInRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	fd := &fakeDisks{disks: []disk.Disk{
-		{Device: "/dev/sda1", MountPoint: nested, Filesystem: "ext4"},
-		{Device: "/dev/sdb1", MountPoint: "/mnt/usb", Filesystem: "vfat"},
+		{Device: "/dev/sda1", MountPoint: root, Filesystem: "ext4"},
+		{Device: "/dev/sdb1", MountPoint: nested, Filesystem: "ext4"},
+		{Device: "/dev/sdc1", MountPoint: "/mnt/usb", Filesystem: "vfat"},
 	}}
 	ts := newTestServer(t, root, WithDisks(fd))
 
@@ -147,14 +148,17 @@ func TestDisksWithInRoot(t *testing.T) {
 	if err := json.Unmarshal(body, &entries); err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 2 {
-		t.Fatalf("entries = %d, want 2", len(entries))
+	if len(entries) != 3 {
+		t.Fatalf("entries = %d, want 3", len(entries))
 	}
-	if !entries[0].InRoot {
-		t.Errorf("nested mount should be navigable: %+v", entries[0])
+	if entries[0].Path != "/" {
+		t.Errorf("root mount path = %q, want /: %+v", entries[0].Path, entries[0])
 	}
-	if entries[1].InRoot {
-		t.Errorf("mount outside root must not be navigable: %+v", entries[1])
+	if entries[1].Path != "/data" {
+		t.Errorf("nested mount path = %q, want /data: %+v", entries[1].Path, entries[1])
+	}
+	if entries[2].Path != "" {
+		t.Errorf("mount outside root must not be navigable, got path %q: %+v", entries[2].Path, entries[2])
 	}
 }
 

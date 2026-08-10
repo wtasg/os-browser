@@ -9,13 +9,14 @@ import (
 	"github.com/wtasg/os-browser/src/server/disk"
 )
 
-// diskEntry decorates a provider disk with whether its mount point is
-// reachable inside the filesystem root (plan.md §19). Navigation is only
-// enabled for mounts the user can legitimately browse, never outside the
-// home-directory boundary.
+// diskEntry decorates a provider disk with a navigable root-relative path
+// (plan.md §19). Path is the canonical client form ("/" for the root itself,
+// "/data" for a mount under it) when the mount is reachable inside the
+// filesystem root, and "" otherwise. Navigation is only enabled for mounts the
+// user can legitimately browse, never outside the home-directory boundary.
 type diskEntry struct {
 	disk.Disk
-	InRoot bool `json:"in_root"`
+	Path string `json:"path"`
 }
 
 func (s *Server) handleDisks(w http.ResponseWriter, r *http.Request) {
@@ -30,18 +31,18 @@ func (s *Server) handleDisks(w http.ResponseWriter, r *http.Request) {
 	}
 	entries := make([]diskEntry, 0, len(disks))
 	for _, d := range disks {
-		entries = append(entries, diskEntry{Disk: d, InRoot: s.diskNavigable(r.Context(), d.MountPoint)})
+		entries = append(entries, diskEntry{Disk: d, Path: s.diskPath(r.Context(), d.MountPoint)})
 	}
 	writeJSON(w, http.StatusOK, entries)
 }
 
-// diskNavigable reports whether the mount point maps to a directory inside
-// the filesystem root. The check runs through the validated filesystem layer
-// (Stat on the derived logical path) so symlink escape attempts and paths
-// outside the root are never reported as navigable.
-func (s *Server) diskNavigable(ctx context.Context, mount string) bool {
+// diskPath returns the canonical root-relative path for a mount that maps to a
+// directory inside the filesystem root, or "" when it does not. The check runs
+// through the validated filesystem layer (Stat on the derived logical path) so
+// symlink escape attempts and paths outside the root are never navigable.
+func (s *Server) diskPath(ctx context.Context, mount string) string {
 	if mount == "" {
-		return false
+		return ""
 	}
 	var logical string
 	if mount == s.fs.Root() {
@@ -49,10 +50,15 @@ func (s *Server) diskNavigable(ctx context.Context, mount string) bool {
 	} else {
 		rel, err := filepath.Rel(s.fs.Root(), mount)
 		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return false
+			return ""
 		}
 		logical = filepath.ToSlash(rel)
 	}
-	_, err := s.fs.Stat(ctx, logical)
-	return err == nil
+	if _, err := s.fs.Stat(ctx, logical); err != nil {
+		return ""
+	}
+	if logical == "" {
+		return "/"
+	}
+	return "/" + logical
 }
