@@ -74,6 +74,18 @@ export interface ApiClient {
   postJSON<T>(path: string, body?: unknown): Promise<T>;
 }
 
+// wirePath converts a canonical root-relative logical path ("/plans", "/")
+// to the form the backend accepts on the wire: no leading slash, with the
+// root represented by an empty string (plan.md §33, step 03). The backend
+// resolver rejects leading slashes by design, so this conversion happens
+// exactly once, at the API boundary.
+function wirePath(path: string): string {
+  if (path === '/' || path === '') {
+    return '';
+  }
+  return path.replace(/^\/+/, '');
+}
+
 function buildQuery(params: Record<string, string | number | undefined>): string {
   const q = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -112,18 +124,28 @@ export function createApi(baseUrl: string): ApiClient {
 
     fsList: (path, opts) =>
       getJSON<DirectoryListing>(
-        `/api/filesystem/list${buildQuery({ path, page_size: opts?.pageSize, cursor: opts?.cursor })}`,
+        `/api/filesystem/list${buildQuery({
+          path: wirePath(path),
+          page_size: opts?.pageSize,
+          cursor: opts?.cursor,
+        })}`,
       ),
 
-    fsStat: (path) => getJSON<FileInfo>(`/api/filesystem/stat${buildQuery({ path })}`),
+    fsStat: (path) =>
+      getJSON<FileInfo>(`/api/filesystem/stat${buildQuery({ path: wirePath(path) })}`),
 
-    fsRead: (path) => getJSON<FileReadResponse>(`/api/filesystem/read${buildQuery({ path })}`),
+    fsRead: (path) =>
+      getJSON<FileReadResponse>(`/api/filesystem/read${buildQuery({ path: wirePath(path) })}`),
 
     fsSearch: (params) =>
-      getJSON<SearchResult[]>(`/api/filesystem/search${buildQuery(params)}`),
+      getJSON<SearchResult[]>(
+        `/api/filesystem/search${buildQuery({ ...params, root: wirePath(params.root ?? '') })}`,
+      ),
 
     fsTextSearch: (params) =>
-      getJSON<SearchResult[]>(`/api/filesystem/text-search${buildQuery(params)}`),
+      getJSON<SearchResult[]>(
+        `/api/filesystem/text-search${buildQuery({ ...params, root: wirePath(params.root ?? '') })}`,
+      ),
 
     disks: () => getJSON<Disk[]>('/api/disks'),
 
@@ -135,7 +157,8 @@ export function createApi(baseUrl: string): ApiClient {
 
     networkUsb: () => getJSON<USBDevice[]>('/api/network/usb'),
 
-    gitInfo: (path) => getJSON<GitInfo | null>(`/api/git/info${buildQuery({ path })}`),
+    gitInfo: (path) =>
+      getJSON<GitInfo | null>(`/api/git/info${buildQuery({ path: wirePath(path) })}`),
 
     recentList: (limit) => getJSON<RecentFile[]>(`/api/recent${buildQuery({ limit })}`),
 

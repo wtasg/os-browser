@@ -240,3 +240,134 @@ body,
   margin: 0;
   word-break: break-all;
 }
+
+/* --- Filesystem browser (§7, §9, §10, §11) --- */
+.files-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  overflow-y: auto;
+}
+
+.file-list:focus {
+  outline: 1px solid #88f;
+}
+
+.file-list-header,
+.file-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 3fr) 90px 90px 170px;
+  align-items: center;
+}
+
+.file-list-header {
+  position: sticky;
+  top: 0;
+  background: inherit;
+  border-bottom: 1px solid #8884;
+  padding: 4px 6px;
+}
+
+.col {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+.file-list-header button.col {
+  border: 0;
+  background: none;
+  text-align: left;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.file-list-header button.col:hover,
+.file-list-header button.col.sort-active {
+  background: #8882;
+}
+
+.file-row {
+  cursor: default;
+  padding: 4px 6px;
+}
+
+.file-row:hover {
+  background: #8882;
+}
+
+.file-row.selected {
+  background: #88f2;
+}
+
+.col-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.file-icon {
+  opacity: 0.8;
+}
+
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.git-badge {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+.git-tag {
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+.load-more {
+  margin: 8px auto;
+  padding: 6px 16px;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.load-more:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.partial-note {
+  margin: 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid #8884;
+  font-size: 0.9em;
+  opacity: 0.7;
+}
+
+.state-error,
+.state-info,
+.preview-note,
+.stub {
+  color: #888;
+  padding: 8px;
+}
+
+.state-error {
+  color: #d33;
+}
+

@@ -1,9 +1,11 @@
 import { Show } from 'solid-js';
 import { detailsStore } from '../stores/details';
 import { formatBytes, formatDate } from '../utils/format';
+import GitBadge from './GitBadge';
 
 // Details panel rendered inside the main content area (plan.md §18, §43).
 // Closed by default; appears when an item is selected and is closable.
+// Shows created time and git status when the backend provides them (§7).
 
 export default function DetailsPanel() {
   return (
@@ -28,6 +30,20 @@ export default function DetailsPanel() {
               <dd>{item().type === 'directory' ? '—' : formatBytes(item().size)}</dd>
               <dt>Modified</dt>
               <dd>{formatDate(item().modified)}</dd>
+              <Show when={item().created}>
+                {(created) => (
+                  <>
+                    <dt>Created</dt>
+                    <dd>{formatDate(created())}</dd>
+                  </>
+                )}
+              </Show>
+              <Show when={item().type === 'directory'}>
+                <dt>Git</dt>
+                <dd>
+                  <GitBadge path={item().path} />
+                </dd>
+              </Show>
             </dl>
           </aside>
         )}

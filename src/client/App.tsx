@@ -3,6 +3,7 @@ import DetailsPanel from './components/DetailsPanel';
 import NavigationBar from './components/NavigationBar';
 import Sidebar from './components/Sidebar';
 import { viewStore } from './stores/view';
+import FilesView from './views/FilesView';
 
 // Application shell (plan.md §18, §43): sidebar on the left, main region with
 // a navigation bar on top and the content area below, and the details panel
@@ -20,8 +21,7 @@ export default function App() {
           <section class="content-area">
             <Switch>
               <Match when={page() === 'filesystem'}>
-                <h2>Filesystem</h2>
-                <p>File browsing view lands in a later step.</p>
+                <FilesView />
               </Match>
               <Match when={page() === 'disks'}>
                 <h2>Disks</h2>
