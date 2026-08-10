@@ -3,6 +3,9 @@ export type EntryType = 'directory' | 'file' | 'symlink' | 'special';
 // Global view mode (§8, §45) — shared across all pages.
 export type ViewMode = 'list' | 'tree' | 'directory';
 
+// Top-level page shown in the main content region.
+export type ActivePage = 'filesystem' | 'disks' | 'network' | 'recent' | 'search';
+
 // Sort fields/directions (§10), applied on the frontend.
 export type SortField = 'name' | 'size' | 'type' | 'modified';
 export type SortDirection = 'asc' | 'desc';
