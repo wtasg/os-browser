@@ -4,6 +4,7 @@ import NavigationBar from './components/NavigationBar';
 import Sidebar from './components/Sidebar';
 import { viewStore } from './stores/view';
 import FilesView from './views/FilesView';
+import RecentFilesView from './views/RecentFilesView';
 import SearchView from './views/SearchView';
 
 // Application shell (plan.md §18, §43): sidebar on the left, main region with
@@ -33,8 +34,7 @@ export default function App() {
                 <p>Network view lands in a later step.</p>
               </Match>
               <Match when={page() === 'recent'}>
-                <h2>Recent Files</h2>
-                <p>Recent files view lands in a later step.</p>
+                <RecentFilesView />
               </Match>
               <Match when={page() === 'search'}>
                 <SearchView />

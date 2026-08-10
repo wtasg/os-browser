@@ -669,6 +669,70 @@ body,
   color: inherit;
 }
 
+/* --- Recent files (§13, step 24) --- */
+.recent-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.recent-file-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.recent-file-header,
+.recent-file-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) minmax(240px, 3fr) 120px 170px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.recent-file-header {
+  border-bottom: 1px solid #8884;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
+.recent-file-row {
+  border-bottom: 1px solid #8884;
+  cursor: pointer;
+}
+
+.recent-file-row:last-child {
+  border-bottom: 0;
+}
+
+.recent-file-row:hover {
+  background: #8882;
+}
+
+.recent-file-row:focus {
+  outline: 1px solid #88f;
+}
+
+.recent-col-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-col-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
 /* --- File preview (§14, §44) --- */
 .file-preview {
   flex: 1;

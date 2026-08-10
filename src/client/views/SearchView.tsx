@@ -7,6 +7,7 @@ import { viewStore } from '../stores/view';
 import { formatSize, formatTime, formatType } from '../utils/format';
 import { typeIcon } from '../utils/icons';
 import { dirname } from '../utils/path';
+import { createDelayedOpen } from '../utils/delayedClick';
 import type { SearchResult } from '../types';
 
 // SearchView (plan.md §12, step 23): filename results are rows in the main
@@ -41,6 +42,10 @@ export default function SearchView() {
     !s().running && s().query.trim() === '' && !s().error && s().results.length === 0;
   const noMatches = () =>
     !s().running && !s().error && s().query.trim() !== '' && s().results.length === 0;
+
+  // Single-click defers to the containing directory; a double-click within
+  // the delay window opens instead (see utils/delayedClick.ts).
+  const clicks = createDelayedOpen();
 
   // Clearing the query resets to the idle state so stale results never linger
   // under an empty search box.
@@ -106,11 +111,11 @@ export default function SearchView() {
                   class="search-file-row"
                   role="row"
                   tabindex="0"
-                  onClick={() => goToContainingDir(r)}
-                  onDblClick={() => openItem(r)}
+                  onClick={() => clicks.schedule(() => goToContainingDir(r))}
+                  onDblClick={() => clicks.fire(() => openItem(r))}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
-                      openItem(r);
+                      clicks.fire(() => openItem(r));
                     }
                   }}
                   title={
