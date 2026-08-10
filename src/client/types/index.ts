@@ -1,0 +1,121 @@
+export type EntryType = 'directory' | 'file' | 'symlink' | 'special';
+
+export interface GitInfo {
+  is_git_repository: boolean;
+  repository_root?: string;
+  branch?: string;
+  working_tree_clean: boolean;
+}
+
+export interface FileInfo {
+  name: string;
+  path: string;
+  absolute_path: string;
+  type: EntryType;
+  size: number;
+  modified: string;
+  created?: string | null;
+  symlink_target?: string;
+  children_count?: number | null;
+  git?: GitInfo;
+}
+
+export interface DirectoryListing {
+  items: FileInfo[];
+  next_cursor?: string;
+  has_more: boolean;
+}
+
+export interface SearchResult {
+  path: string;
+  absolute_path: string;
+  name: string;
+  type: EntryType;
+  size: number;
+  modified: string;
+  line?: number;
+  line_text?: string;
+}
+
+export interface RootInfo {
+  root: string;
+  absolute_root: string;
+}
+
+export interface Disk {
+  device: string;
+  mount_point: string;
+  filesystem: string;
+  total_bytes: number;
+  used_bytes: number;
+  available_bytes: number;
+  usage_percent: number;
+  read_only: boolean;
+  removable: boolean;
+}
+
+export interface NetworkInterface {
+  name: string;
+  mac: string;
+  ipv4: string[];
+  ipv6: string[];
+  up: boolean;
+  type: string;
+  wireless: boolean;
+  ssid?: string;
+  connected: boolean;
+  signal_dbm: number;
+  signal_available: boolean;
+}
+
+export interface NetworkConnection {
+  type: string;
+  address: string;
+  status: string;
+  peer?: string;
+}
+
+export interface BluetoothDevice {
+  adapter: string;
+  name: string;
+  address: string;
+  connected: boolean;
+}
+
+export interface USBDevice {
+  bus: string;
+  device: string;
+  name: string;
+}
+
+export interface RecentFile {
+  path: string;
+  opened_at: string;
+  file_type: string;
+}
+
+export interface EventMessage {
+  type:
+    | 'filesystem.changed'
+    | 'disk.changed'
+    | 'network.changed'
+    | 'usb.changed'
+    | 'bluetooth.changed';
+  path?: string;
+}
+
+export interface ErrorBody {
+  code: string;
+  message: string;
+  path?: string;
+}
+
+export interface ErrorResponse {
+  error: ErrorBody;
+}
+
+export interface HealthResponse {
+  status: string;
+  database?: string;
+  filesystem?: string;
+}
