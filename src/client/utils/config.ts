@@ -6,8 +6,15 @@
 
 const DEFAULT_API_URL = 'http://localhost:25001';
 
+// Vite replaces import.meta.env at build time. Guard the access so this
+// module also works outside a Vite context (tests, SSR).
+const metaEnv: Record<string, string | undefined> =
+  typeof import.meta !== 'undefined' && typeof import.meta.env === 'object' && import.meta.env !== null
+    ? (import.meta.env as Record<string, string | undefined>)
+    : {};
+
 function env(name: string, fallback: string): string {
-  const raw = import.meta.env[name];
+  const raw = metaEnv[name];
   return typeof raw === 'string' && raw.trim() !== '' ? raw : fallback;
 }
 

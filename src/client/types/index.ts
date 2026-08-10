@@ -1,5 +1,15 @@
 export type EntryType = 'directory' | 'file' | 'symlink' | 'special';
 
+// Global view mode (§8, §45) — shared across all pages.
+export type ViewMode = 'list' | 'tree' | 'directory';
+
+// Sort fields/directions (§10), applied on the frontend.
+export type SortField = 'name' | 'size' | 'type' | 'modified';
+export type SortDirection = 'asc' | 'desc';
+
+// File preview modes (§32).
+export type PreviewMode = 'text' | 'markdown' | 'pdf' | 'image';
+
 export interface GitInfo {
   is_git_repository: boolean;
   repository_root?: string;
