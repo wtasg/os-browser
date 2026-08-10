@@ -15,6 +15,7 @@ Define the filesystem abstraction and its Linux implementation, with strict path
 ## Tasks
 
 1. Define the interface in `src/server/filesystem/filesystem.go`:
+
    ```go
    type Filesystem interface {
        Root() string
@@ -24,6 +25,7 @@ Define the filesystem abstraction and its Linux implementation, with strict path
        Search(ctx context.Context, options SearchOptions) ([]SearchResult, error)
    }
    ```
+
    Data structs: `FileInfo`, `DirectoryListing`, `ListOptions` (pagination/cursor), `SearchOptions`, `SearchResult`. Put shared types in `src/server/models`.
 
 2. Implement `src/server/filesystem/path.go`:
