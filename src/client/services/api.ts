@@ -12,11 +12,13 @@ import type {
   RecentFile,
   RootInfo,
   SearchResult,
+  Settings,
   USBDevice,
 } from '../types';
 
-// ApiError carries the unified {error:{code,message,path}} body from the
-// backend so views can react to structured failures instead of raw statuses.
+// ApiError carries the unified {error:{code,message,path}} envelope from the
+// backend (plan.md §30). The stack getter is suppressed so the surfaced text
+// is always the readable backend message, never an internal stack trace.
 export class ApiError extends Error {
   readonly code: string;
   readonly path?: string;
@@ -29,27 +31,50 @@ export class ApiError extends Error {
     this.path = body.error.path;
     this.status = status;
   }
-}
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { Accept: 'application/json' },
-    ...init,
-  });
-  const text = await res.text();
-  if (!res.ok) {
-    let body: ErrorResponse = { error: { code: 'internal', message: `HTTP ${res.status}` } };
-    try {
-      body = JSON.parse(text) as ErrorResponse;
-    } catch {
-      // keep the fallback error body for non-JSON failures
-    }
-    throw new ApiError(res.status, body);
+  override get stack(): string | undefined {
+    return this.message;
   }
-  return JSON.parse(text) as T;
 }
 
-function query(params: Record<string, string | number | undefined>): string {
+export interface FileReadResponse {
+  path: string;
+  size: number;
+  truncated: boolean;
+  content: string;
+}
+
+export interface Pagination {
+  pageSize?: number;
+  cursor?: string;
+}
+
+export interface ApiClient {
+  health(): Promise<HealthResponse>;
+  fsRoot(): Promise<RootInfo>;
+  fsList(path: string, opts?: Pagination): Promise<DirectoryListing>;
+  fsStat(path: string): Promise<FileInfo>;
+  fsRead(path: string): Promise<FileReadResponse>;
+  fsSearch(params: { query: string; root?: string; maxResults?: number }): Promise<SearchResult[]>;
+  fsTextSearch(params: { query: string; root?: string; maxResults?: number }): Promise<SearchResult[]>;
+  disks(): Promise<Disk[]>;
+  networkInterfaces(): Promise<NetworkInterface[]>;
+  networkConnections(): Promise<NetworkConnection[]>;
+  networkBluetooth(): Promise<BluetoothDevice[]>;
+  networkUsb(): Promise<USBDevice[]>;
+  gitInfo(path: string): Promise<GitInfo | null>;
+  recentList(limit?: number): Promise<RecentFile[]>;
+  recentAdd(path: string, fileType?: string): Promise<RecentFile[]>;
+  settingsGet(): Promise<Settings>;
+  settingsPut(updates: Settings): Promise<Settings>;
+
+  // Low-level helpers, used by the endpoints above and available for
+  // mock-friendly callers that need a bespoke request.
+  getJSON<T>(path: string): Promise<T>;
+  postJSON<T>(path: string, body?: unknown): Promise<T>;
+}
+
+function buildQuery(params: Record<string, string | number | undefined>): string {
   const q = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== '') {
@@ -60,46 +85,86 @@ function query(params: Record<string, string | number | undefined>): string {
   return s ? `?${s}` : '';
 }
 
-export const api = {
-  health: () => request<HealthResponse>('/api/health'),
+// createApi returns a typed client bound to a specific base URL, so tests can
+// point it at any backend (httptest, mock server) without code changes.
+export function createApi(baseUrl: string): ApiClient {
+  const root = baseUrl.replace(/\/+$/, '');
 
-  root: () => request<RootInfo>('/api/filesystem/root'),
+  async function getJSON<T>(path: string): Promise<T> {
+    return request<T>(root, path, { method: 'GET' });
+  }
 
-  list: (path: string, opts?: { pageSize?: number; cursor?: string }) =>
-    request<DirectoryListing>(
-      `/api/filesystem/list${query({ path, page_size: opts?.pageSize, cursor: opts?.cursor })}`,
-    ),
-
-  stat: (path: string) => request<FileInfo>(`/api/filesystem/stat${query({ path })}`),
-
-  read: (path: string) => request<{ path: string; size: number; truncated: boolean; content: string }>(
-    `/api/filesystem/read${query({ path })}`,
-  ),
-
-  search: (params: { query: string; root?: string; maxResults?: number }) =>
-    request<SearchResult[]>(`/api/filesystem/search${query(params)}`),
-
-  textSearch: (params: { query: string; root?: string; maxResults?: number }) =>
-    request<SearchResult[]>(`/api/filesystem/text-search${query(params)}`),
-
-  disks: () => request<Disk[]>('/api/disks'),
-
-  networkInterfaces: () => request<NetworkInterface[]>('/api/network/interfaces'),
-
-  networkConnections: () => request<NetworkConnection[]>('/api/network/connections'),
-
-  bluetooth: () => request<BluetoothDevice[]>('/api/network/bluetooth'),
-
-  usb: () => request<USBDevice[]>('/api/network/usb'),
-
-  gitInfo: (path: string) => request<GitInfo | null>(`/api/git/info${query({ path })}`),
-
-  recent: (limit?: number) => request<RecentFile[]>(`/api/recent${query({ limit })}`),
-
-  recentAdd: (path: string, fileType?: string) =>
-    request<RecentFile[]>(`/api/recent`, {
+  async function postJSON<T>(path: string, body?: unknown): Promise<T> {
+    return request<T>(root, path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path, file_type: fileType }),
-    }),
-};
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  return {
+    getJSON,
+    postJSON,
+
+    health: () => getJSON<HealthResponse>('/api/health'),
+
+    fsRoot: () => getJSON<RootInfo>('/api/filesystem/root'),
+
+    fsList: (path, opts) =>
+      getJSON<DirectoryListing>(
+        `/api/filesystem/list${buildQuery({ path, page_size: opts?.pageSize, cursor: opts?.cursor })}`,
+      ),
+
+    fsStat: (path) => getJSON<FileInfo>(`/api/filesystem/stat${buildQuery({ path })}`),
+
+    fsRead: (path) => getJSON<FileReadResponse>(`/api/filesystem/read${buildQuery({ path })}`),
+
+    fsSearch: (params) =>
+      getJSON<SearchResult[]>(`/api/filesystem/search${buildQuery(params)}`),
+
+    fsTextSearch: (params) =>
+      getJSON<SearchResult[]>(`/api/filesystem/text-search${buildQuery(params)}`),
+
+    disks: () => getJSON<Disk[]>('/api/disks'),
+
+    networkInterfaces: () => getJSON<NetworkInterface[]>('/api/network/interfaces'),
+
+    networkConnections: () => getJSON<NetworkConnection[]>('/api/network/connections'),
+
+    networkBluetooth: () => getJSON<BluetoothDevice[]>('/api/network/bluetooth'),
+
+    networkUsb: () => getJSON<USBDevice[]>('/api/network/usb'),
+
+    gitInfo: (path) => getJSON<GitInfo | null>(`/api/git/info${buildQuery({ path })}`),
+
+    recentList: (limit) => getJSON<RecentFile[]>(`/api/recent${buildQuery({ limit })}`),
+
+    recentAdd: (path, fileType) =>
+      postJSON<RecentFile[]>('/api/recent', { path, file_type: fileType }),
+
+    settingsGet: () => getJSON<Settings>('/api/settings'),
+
+    settingsPut: (updates) => postJSON<Settings>('/api/settings', updates),
+  };
+}
+
+async function request<T>(root: string, path: string, init: RequestInit): Promise<T> {
+  const res = await fetch(`${root}${path}`, {
+    headers: { Accept: 'application/json' },
+    ...init,
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    let body: ErrorResponse = { error: { code: 'internal', message: `HTTP ${res.status}` } };
+    try {
+      body = JSON.parse(text) as ErrorResponse;
+    } catch {
+      // keep the fallback envelope for non-JSON failures
+    }
+    throw new ApiError(res.status, body);
+  }
+  return JSON.parse(text) as T;
+}
+
+// Default client bound to the configured backend origin (plan.md §28).
+export const api = createApi(API_BASE_URL);

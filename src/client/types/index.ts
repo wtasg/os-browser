@@ -94,6 +94,9 @@ export interface RecentFile {
   file_type: string;
 }
 
+// Settings is a flat key→value object persisted per-key in user_settings.
+export type Settings = Record<string, unknown>;
+
 export interface EventMessage {
   type:
     | 'filesystem.changed'
