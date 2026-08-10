@@ -4,16 +4,10 @@ import { filesystemStore } from '../stores/filesystem';
 import { navigationStore } from '../stores/navigation';
 import { previewStore } from '../stores/preview';
 import { formatBytes, formatDate } from '../utils/format';
+import { typeIcon } from '../utils/icons';
 import { dirname } from '../utils/path';
 import GitBadge from './GitBadge';
 import type { FileInfo, SortField } from '../types';
-
-const TYPE_ICONS: Record<FileInfo['type'], string> = {
-  directory: '▣',
-  file: '▤',
-  symlink: '⇢',
-  special: '◇',
-};
 
 const COLUMNS: { field: SortField; label: string; className: string }[] = [
   { field: 'name', label: 'Name', className: 'col-name' },
@@ -127,7 +121,7 @@ export default function FileList() {
             onDblClick={() => open(item)}
           >
             <span class="col col-name">
-              <span class="file-icon">{TYPE_ICONS[item.type]}</span>
+              <span class="file-icon">{typeIcon(item.type)}</span>
               <span class="file-name">{item.name}</span>
               <Show when={item.type === 'directory'}>
                 <GitBadge path={item.path} />

@@ -371,3 +371,121 @@ body,
   color: #d33;
 }
 
+/* --- Tree view (§8) --- */
+.file-tree {
+  flex: 1;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  padding: 4px 0;
+  overflow: auto;
+  outline: none;
+}
+
+.file-tree:focus {
+  outline: 1px solid #88f;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  cursor: default;
+  white-space: pre;
+}
+
+.tree-row:hover {
+  background: #8882;
+}
+
+.tree-row.selected {
+  background: #88f2;
+}
+
+.tree-prefix {
+  opacity: 0.8;
+}
+
+.tree-caret {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0 2px;
+  width: 18px;
+  color: inherit;
+  flex: none;
+}
+
+.tree-info,
+.tree-error {
+  padding: 2px 8px;
+  font-size: 0.9em;
+  opacity: 0.6;
+  white-space: pre;
+}
+
+.tree-error {
+  color: #d33;
+  opacity: 1;
+}
+
+/* --- Directory/grid view (§8) --- */
+.directory-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  flex: 1;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  padding: 8px;
+  overflow: auto;
+  outline: none;
+}
+
+.directory-view:focus {
+  outline: 1px solid #88f;
+}
+
+.directory-view .state-error,
+.directory-view .state-info,
+.directory-view .partial-note {
+  width: 100%;
+}
+
+.grid-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 120px;
+  padding: 8px 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: default;
+  overflow: hidden;
+}
+
+.grid-tile:hover {
+  background: #8882;
+}
+
+.grid-tile.selected {
+  background: #88f2;
+  border-color: #88f8;
+}
+
+.grid-icon {
+  font-size: 1.4rem;
+  opacity: 0.85;
+}
+
+.grid-label {
+  font-size: 0.85em;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
