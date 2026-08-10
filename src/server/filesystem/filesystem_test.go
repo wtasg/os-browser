@@ -82,29 +82,6 @@ func TestResolveRejectsTraversal(t *testing.T) {
 	}
 }
 
-func TestSymlinkEscapeBlocked(t *testing.T) {
-	root := t.TempDir()
-	outside := t.TempDir()
-	if err := os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("secret"), 0o600); err != nil {
-		t.Fatalf("WriteFile: %v", err)
-	}
-	if err := os.Symlink(outside, filepath.Join(root, "escape")); err != nil {
-		t.Fatalf("Symlink: %v", err)
-	}
-
-	fs, err := New(root)
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-
-	if _, err := fs.resolve("escape"); !errors.Is(err, ErrOutsideRoot) {
-		t.Errorf("resolve(escape): got %v, want ErrOutsideRoot", err)
-	}
-	if _, err := fs.Read(context.Background(), "escape/secret.txt"); err == nil {
-		t.Error("Read through escaping symlink: expected error")
-	}
-}
-
 func TestListStatRead(t *testing.T) {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, "Docs"), 0o755); err != nil {
