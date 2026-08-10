@@ -97,6 +97,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/settings", s.handleSettingsGet)
 	mux.HandleFunc("PUT /api/settings", s.handleSettingsPut)
 	mux.HandleFunc("GET /ws", s.handleWS)
+	// Catch-all: unmatched paths return the same structured JSON error shape
+	// as every handler, never the mux's plain-text 404.
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusNotFound, ErrorResponse{
+			Error: ErrorBody{Code: codeNotFound, Message: "Not found"},
+		})
+	})
 	return withCORS(s.allowOrigins, mux)
 }
 

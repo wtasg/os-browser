@@ -67,8 +67,14 @@ type fakeStore struct {
 	err         error
 }
 
-func (f *fakeStore) ListRecent(_ context.Context, _ int) ([]database.RecentFile, error) {
-	return f.recentFiles, f.err
+func (f *fakeStore) ListRecent(_ context.Context, limit int) ([]database.RecentFile, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	if limit > 0 && limit < len(f.recentFiles) {
+		return f.recentFiles[:limit], nil
+	}
+	return f.recentFiles, nil
 }
 
 func (f *fakeStore) AddRecent(_ context.Context, path, fileType string) error {
@@ -295,6 +301,33 @@ func TestRecentListBadLimit(t *testing.T) {
 	resp, _ := do(t, http.MethodGet, ts.URL, "/api/recent?limit=abc", "")
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", resp.StatusCode)
+	}
+}
+
+// TestRecentListOrderedBounded asserts the API returns the store's newest-first
+// order, capped at the requested limit (plan.md §13).
+func TestRecentListOrderedBounded(t *testing.T) {
+	base := time.Now()
+	fs := &fakeStore{recentFiles: []database.RecentFile{
+		{Path: "c.txt", FileType: "text", OpenedAt: base.Add(2 * time.Minute)},
+		{Path: "b.txt", FileType: "text", OpenedAt: base.Add(time.Minute)},
+		{Path: "a.txt", FileType: "text", OpenedAt: base},
+	}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/recent?limit=2", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	var files []database.RecentFile
+	if err := json.Unmarshal(body, &files); err != nil {
+		t.Fatalf("unmarshal: %v (body=%s)", err, body)
+	}
+	if len(files) != 2 {
+		t.Fatalf("limit=2 returned %d entries, want 2", len(files))
+	}
+	if files[0].Path != "c.txt" || files[1].Path != "b.txt" {
+		t.Errorf("order = [%s %s], want newest-first [c.txt b.txt]", files[0].Path, files[1].Path)
 	}
 }
 
