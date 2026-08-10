@@ -36,3 +36,23 @@ func (s *PostgresStore) GetSetting(ctx context.Context, key string) (json.RawMes
 	}
 	return json.RawMessage(raw), true, nil
 }
+
+// ListSettings returns every stored setting as raw JSON values keyed by name.
+func (s *PostgresStore) ListSettings(ctx context.Context) (map[string]json.RawMessage, error) {
+	rows, err := s.pool.Query(ctx, `SELECT key, value FROM user_settings`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	settings := map[string]json.RawMessage{}
+	for rows.Next() {
+		var key string
+		var raw []byte
+		if err := rows.Scan(&key, &raw); err != nil {
+			return nil, err
+		}
+		settings[key] = json.RawMessage(raw)
+	}
+	return settings, rows.Err()
+}

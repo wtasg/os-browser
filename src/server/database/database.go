@@ -28,6 +28,7 @@ type Store interface {
 	PruneRecent(ctx context.Context, limit int) error
 	SetSetting(ctx context.Context, key string, value any) error
 	GetSetting(ctx context.Context, key string) (json.RawMessage, bool, error)
+	ListSettings(ctx context.Context) (map[string]json.RawMessage, error)
 	Close()
 }
 type PostgresStore struct {

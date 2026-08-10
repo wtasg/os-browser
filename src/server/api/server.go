@@ -6,20 +6,21 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/wtasg/os-browser/src/server/database"
+	"github.com/wtasg/os-browser/src/server/disk"
 	"github.com/wtasg/os-browser/src/server/filesystem"
+	"github.com/wtasg/os-browser/src/server/git"
+	"github.com/wtasg/os-browser/src/server/network"
 )
 
 const defaultReadLimit = 1 << 20
 
-// databasePinger is the minimal store capability the health check needs,
-// so the API layer depends on an interface rather than the database package.
-type databasePinger interface {
-	Ping(ctx context.Context) error
-}
-
 type Server struct {
 	fs           filesystem.Filesystem
-	store        databasePinger
+	store        database.Store
+	disks        disk.Provider
+	network      network.Provider
+	git          git.Provider
 	logger       *slog.Logger
 	readLimit    int64
 	allowOrigins []string
@@ -27,8 +28,20 @@ type Server struct {
 
 type Option func(*Server)
 
-func WithDatabase(store databasePinger) Option {
+func WithDatabase(store database.Store) Option {
 	return func(s *Server) { s.store = store }
+}
+
+func WithDisks(p disk.Provider) Option {
+	return func(s *Server) { s.disks = p }
+}
+
+func WithNetwork(p network.Provider) Option {
+	return func(s *Server) { s.network = p }
+}
+
+func WithGit(p git.Provider) Option {
+	return func(s *Server) { s.git = p }
 }
 
 func WithReadLimit(n int64) Option {
@@ -67,6 +80,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/filesystem/read", s.handleRead)
 	mux.HandleFunc("GET /api/filesystem/search", s.handleSearch)
 	mux.HandleFunc("GET /api/filesystem/text-search", s.handleTextSearch)
+	mux.HandleFunc("GET /api/disks", s.handleDisks)
+	mux.HandleFunc("GET /api/network/interfaces", s.handleNetworkInterfaces)
+	mux.HandleFunc("GET /api/network/connections", s.handleNetworkConnections)
+	mux.HandleFunc("GET /api/network/bluetooth", s.handleNetworkBluetooth)
+	mux.HandleFunc("GET /api/network/usb", s.handleNetworkUSB)
+	mux.HandleFunc("GET /api/git/info", s.handleGitInfo)
+	mux.HandleFunc("GET /api/recent", s.handleRecentList)
+	mux.HandleFunc("POST /api/recent", s.handleRecentAdd)
+	mux.HandleFunc("GET /api/settings", s.handleSettingsGet)
+	mux.HandleFunc("PUT /api/settings", s.handleSettingsPut)
 	return withCORS(s.allowOrigins, mux)
 }
 

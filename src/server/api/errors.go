@@ -15,6 +15,7 @@ const (
 	codeNotFound         = "not_found"
 	codeTooLarge         = "too_large"
 	codeUnsupported      = "unsupported"
+	codeUnavailable      = "unavailable"
 	codeInternal         = "internal"
 	codeBadRequest       = "bad_request"
 )
@@ -30,6 +31,7 @@ type ErrorResponse struct {
 }
 
 var errBadRequest = errors.New("bad request")
+var errStoreUnavailable = errors.New("storage unavailable")
 
 // mapError converts a provider/OS error into a structured API error. The
 // path field is attached by the handler, which knows the logical path.
@@ -45,6 +47,8 @@ func mapError(err error) (ErrorBody, int) {
 		return ErrorBody{Code: codeBadRequest, Message: err.Error()}, http.StatusBadRequest
 	case errors.Is(err, errBadRequest):
 		return ErrorBody{Code: codeBadRequest, Message: err.Error()}, http.StatusBadRequest
+	case errors.Is(err, errStoreUnavailable):
+		return ErrorBody{Code: codeUnavailable, Message: err.Error()}, http.StatusServiceUnavailable
 	default:
 		return ErrorBody{Code: codeInternal, Message: "Internal error"}, http.StatusInternalServerError
 	}

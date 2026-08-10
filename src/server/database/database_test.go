@@ -258,3 +258,29 @@ func TestSettingsOverwrite(t *testing.T) {
 		t.Errorf("expected overwritten value, got %s", raw)
 	}
 }
+
+func TestListSettings(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+
+	if err := store.SetSetting(ctx, "ui", map[string]any{"theme": "dark"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetSetting(ctx, "view", "list"); err != nil {
+		t.Fatal(err)
+	}
+
+	all, err := store.ListSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 2 {
+		t.Fatalf("settings = %d, want 2", len(all))
+	}
+	if !strings.Contains(string(all["ui"]), `"dark"`) {
+		t.Errorf("ui = %s", all["ui"])
+	}
+	if !strings.Contains(string(all["view"]), `"list"`) {
+		t.Errorf("view = %s", all["view"])
+	}
+}

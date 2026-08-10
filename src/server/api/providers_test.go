@@ -1,0 +1,423 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/wtasg/os-browser/src/server/database"
+	"github.com/wtasg/os-browser/src/server/disk"
+	"github.com/wtasg/os-browser/src/server/models"
+	"github.com/wtasg/os-browser/src/server/network"
+)
+
+type fakeDisks struct {
+	disks []disk.Disk
+	err   error
+}
+
+func (f *fakeDisks) ListDisks(_ context.Context) ([]disk.Disk, error) { return f.disks, f.err }
+
+type fakeNetwork struct {
+	ifaces []network.NetworkInterface
+	conns  []network.NetworkConnection
+	bt     []network.BluetoothDevice
+	usb    []network.USBDevice
+	err    error
+}
+
+func (f *fakeNetwork) Interfaces(_ context.Context) ([]network.NetworkInterface, error) {
+	return f.ifaces, f.err
+}
+
+func (f *fakeNetwork) Connections(_ context.Context) ([]network.NetworkConnection, error) {
+	return f.conns, f.err
+}
+
+func (f *fakeNetwork) Bluetooth(_ context.Context) ([]network.BluetoothDevice, error) {
+	return f.bt, f.err
+}
+
+func (f *fakeNetwork) USB(_ context.Context) ([]network.USBDevice, error) {
+	return f.usb, f.err
+}
+
+type fakeGit struct {
+	info *models.GitInfo
+	err  error
+	got  string
+}
+
+func (f *fakeGit) RepositoryInfo(_ context.Context, path string) (*models.GitInfo, error) {
+	f.got = path
+	return f.info, f.err
+}
+
+type fakeStore struct {
+	database.Store
+	recentFiles []database.RecentFile
+	settings    map[string]json.RawMessage
+	addCalls    []string
+	err         error
+}
+
+func (f *fakeStore) ListRecent(_ context.Context, _ int) ([]database.RecentFile, error) {
+	return f.recentFiles, f.err
+}
+
+func (f *fakeStore) AddRecent(_ context.Context, path, fileType string) error {
+	if f.err != nil {
+		return f.err
+	}
+	f.addCalls = append(f.addCalls, path)
+	f.recentFiles = append([]database.RecentFile{
+		{Path: path, FileType: fileType, OpenedAt: time.Now()},
+	}, f.recentFiles...)
+	return nil
+}
+
+func (f *fakeStore) ListSettings(_ context.Context) (map[string]json.RawMessage, error) {
+	return f.settings, f.err
+}
+
+func (f *fakeStore) SetSetting(_ context.Context, key string, value any) error {
+	if f.err != nil {
+		return f.err
+	}
+	encoded, _ := json.Marshal(value)
+	f.settings[key] = encoded
+	return nil
+}
+
+func do(t *testing.T, method, url, path, body string) (*http.Response, []byte) {
+	t.Helper()
+	req, err := http.NewRequest(method, url+path, bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("%s %s: %v", method, path, err)
+	}
+	defer resp.Body.Close()
+	var out []byte
+	if resp.ContentLength != 0 {
+		out = make([]byte, 0)
+		buf := new(bytes.Buffer)
+		if _, err := buf.ReadFrom(resp.Body); err != nil {
+			t.Fatal(err)
+		}
+		out = buf.Bytes()
+	}
+	return resp, out
+}
+
+func TestDisksWithInRoot(t *testing.T) {
+	root := t.TempDir()
+	nested := filepath.Join(root, "data")
+	if err := os.Mkdir(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fd := &fakeDisks{disks: []disk.Disk{
+		{Device: "/dev/sda1", MountPoint: nested, Filesystem: "ext4"},
+		{Device: "/dev/sdb1", MountPoint: "/mnt/usb", Filesystem: "vfat"},
+	}}
+	ts := newTestServer(t, root, WithDisks(fd))
+
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/disks", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	var entries []diskEntry
+	if err := json.Unmarshal(body, &entries); err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("entries = %d, want 2", len(entries))
+	}
+	if !entries[0].InRoot {
+		t.Errorf("nested mount should be navigable: %+v", entries[0])
+	}
+	if entries[1].InRoot {
+		t.Errorf("mount outside root must not be navigable: %+v", entries[1])
+	}
+}
+
+func TestDisksProviderNil(t *testing.T) {
+	ts := newTestServer(t, t.TempDir())
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/disks", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d", resp.StatusCode)
+	}
+	if strings.TrimSpace(string(body)) != "[]" {
+		t.Errorf("body = %s, want []", body)
+	}
+}
+
+func TestNetworkEndpoints(t *testing.T) {
+	fn := &fakeNetwork{
+		ifaces: []network.NetworkInterface{{Name: "eth0", Up: true, Type: "ethernet"}},
+		conns:  []network.NetworkConnection{{Type: "ethernet", Address: "192.168.1.5", Status: "established"}},
+		bt:     []network.BluetoothDevice{{Name: "Speaker", Address: "AA:BB:CC:DD:EE:FF"}},
+		usb:    []network.USBDevice{{Bus: "1", Device: "2", Name: "Keyboard"}},
+	}
+	ts := newTestServer(t, t.TempDir(), WithNetwork(fn))
+
+	cases := []struct {
+		path string
+		want string
+	}{
+		{"/api/network/interfaces", `"name":"eth0"`},
+		{"/api/network/connections", `"address":"192.168.1.5"`},
+		{"/api/network/bluetooth", `"AA:BB:CC:DD:EE:FF"`},
+		{"/api/network/usb", `"name":"Keyboard"`},
+	}
+	for _, tc := range cases {
+		resp, body := do(t, http.MethodGet, ts.URL, tc.path, "")
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s status = %d", tc.path, resp.StatusCode)
+		}
+		if !strings.Contains(string(body), tc.want) {
+			t.Errorf("%s missing %s: %s", tc.path, tc.want, body)
+		}
+	}
+}
+
+func TestNetworkProviderNilEmpty(t *testing.T) {
+	ts := newTestServer(t, t.TempDir())
+	for _, p := range []string{"/api/network/interfaces", "/api/network/connections", "/api/network/bluetooth", "/api/network/usb"} {
+		resp, body := do(t, http.MethodGet, ts.URL, p, "")
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s status = %d", p, resp.StatusCode)
+		}
+		if strings.TrimSpace(string(body)) != "[]" {
+			t.Errorf("%s body = %s, want []", p, body)
+		}
+	}
+}
+
+func TestGitInfo(t *testing.T) {
+	root := t.TempDir()
+	proj := filepath.Join(root, "proj")
+	if err := os.Mkdir(proj, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fg := &fakeGit{info: &models.GitInfo{IsGitRepository: true, RepositoryRoot: proj, Branch: "main"}}
+	ts := newTestServer(t, root, WithGit(fg))
+
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/git/info?path=proj", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	var info models.GitInfo
+	if err := json.Unmarshal(body, &info); err != nil {
+		t.Fatal(err)
+	}
+	if !info.IsGitRepository || info.Branch != "main" {
+		t.Errorf("info = %+v", info)
+	}
+	if fg.got != proj {
+		t.Errorf("git provider received %q, want %q", fg.got, proj)
+	}
+}
+
+func TestGitInfoTraversalRejected(t *testing.T) {
+	fg := &fakeGit{info: &models.GitInfo{}}
+	ts := newTestServer(t, t.TempDir(), WithGit(fg))
+
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/git/info?path=..", "")
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", resp.StatusCode)
+	}
+	e := decodeError(t, body)
+	if e.Error.Code != "invalid_path" {
+		t.Errorf("code = %q, want invalid_path", e.Error.Code)
+	}
+	if fg.got != "" {
+		t.Errorf("git provider should not be called on traversal, got %q", fg.got)
+	}
+}
+
+func TestGitInfoMissingPath(t *testing.T) {
+	fg := &fakeGit{info: &models.GitInfo{}}
+	ts := newTestServer(t, t.TempDir(), WithGit(fg))
+
+	resp, _ := do(t, http.MethodGet, ts.URL, "/api/git/info?path=missing", "")
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", resp.StatusCode)
+	}
+	if fg.got != "" {
+		t.Errorf("git provider should not be called for missing path")
+	}
+}
+
+func TestGitInfoNilReturnsNull(t *testing.T) {
+	fg := &fakeGit{}
+	ts := newTestServer(t, t.TempDir(), WithGit(fg))
+
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/git/info", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d", resp.StatusCode)
+	}
+	if strings.TrimSpace(string(body)) != "null" {
+		t.Errorf("body = %s, want null", body)
+	}
+}
+
+func TestRecentList(t *testing.T) {
+	fs := &fakeStore{recentFiles: []database.RecentFile{
+		{Path: "a.txt", FileType: "text", OpenedAt: time.Now()},
+	}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/recent", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	if !strings.Contains(string(body), `"path":"a.txt"`) {
+		t.Errorf("body missing entry: %s", body)
+	}
+}
+
+func TestRecentListBadLimit(t *testing.T) {
+	fs := &fakeStore{}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, _ := do(t, http.MethodGet, ts.URL, "/api/recent?limit=abc", "")
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", resp.StatusCode)
+	}
+}
+
+func TestRecentAdd(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, root, WithDatabase(fs))
+
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/recent", `{"path":"a.txt","file_type":"text"}`)
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	if len(fs.addCalls) != 1 || fs.addCalls[0] != "a.txt" {
+		t.Errorf("addCalls = %v", fs.addCalls)
+	}
+	if !strings.Contains(string(body), `"path":"a.txt"`) {
+		t.Errorf("response missing entry: %s", body)
+	}
+}
+
+func TestRecentAddTraversalRejected(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/recent", `{"path":"../etc/passwd"}`)
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", resp.StatusCode)
+	}
+	e := decodeError(t, body)
+	if e.Error.Code != "invalid_path" {
+		t.Errorf("code = %q, want invalid_path", e.Error.Code)
+	}
+	if len(fs.addCalls) != 0 {
+		t.Errorf("traversal path must not be recorded, got %v", fs.addCalls)
+	}
+}
+
+func TestRecentAddMissingFileRejected(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, _ := do(t, http.MethodPost, ts.URL, "/api/recent", `{"path":"nope.txt"}`)
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", resp.StatusCode)
+	}
+	if len(fs.addCalls) != 0 {
+		t.Errorf("missing path must not be recorded")
+	}
+}
+
+func TestRecentAddBadJSON(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, _ := do(t, http.MethodPost, ts.URL, "/api/recent", `{not json`)
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", resp.StatusCode)
+	}
+}
+
+func TestSettingsGet(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{
+		"ui":   json.RawMessage(`{"theme":"dark"}`),
+		"view": json.RawMessage(`"list"`),
+	}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/settings", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	var got map[string]json.RawMessage
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("settings = %v", got)
+	}
+	if !strings.Contains(string(got["ui"]), `"dark"`) {
+		t.Errorf("ui = %s", got["ui"])
+	}
+}
+
+func TestSettingsPut(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, body := do(t, http.MethodPut, ts.URL, "/api/settings", `{"ui":{"theme":"dark"}}`)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	if len(fs.settings) != 1 {
+		t.Fatalf("stored settings = %v", fs.settings)
+	}
+	if !strings.Contains(string(fs.settings["ui"]), `"dark"`) {
+		t.Errorf("ui = %s", fs.settings["ui"])
+	}
+	if !strings.Contains(string(body), `"theme":"dark"`) {
+		t.Errorf("response missing stored value: %s", body)
+	}
+}
+
+func TestSettingsPutBadJSON(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, _ := do(t, http.MethodPut, ts.URL, "/api/settings", `not json`)
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", resp.StatusCode)
+	}
+}
+
+func TestStoreUnavailable(t *testing.T) {
+	ts := newTestServer(t, t.TempDir())
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/recent", "")
+	if resp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503", resp.StatusCode)
+	}
+	e := decodeError(t, body)
+	if e.Error.Code != "unavailable" {
+		t.Errorf("code = %q, want unavailable", e.Error.Code)
+	}
+}
