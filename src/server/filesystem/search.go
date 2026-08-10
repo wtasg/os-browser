@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	defaultMaxSearchResults   = 1000
+	defaultMaxSearchResults    = 1000
 	defaultTextSearchFileBytes = 512 << 10
 )
 

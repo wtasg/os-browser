@@ -7,10 +7,10 @@ import (
 )
 
 var (
-	ErrInvalidPath   = errors.New("invalid path")
-	ErrOutsideRoot   = errors.New("path escapes filesystem root")
-	ErrNotDirectory  = errors.New("not a directory")
-	ErrNotFile       = errors.New("not a regular file")
+	ErrInvalidPath    = errors.New("invalid path")
+	ErrOutsideRoot    = errors.New("path escapes filesystem root")
+	ErrNotDirectory   = errors.New("not a directory")
+	ErrNotFile        = errors.New("not a regular file")
 	ErrNotImplemented = errors.New("not implemented")
 )
 
@@ -37,7 +37,7 @@ func (fs *LinuxFilesystem) resolve(logical string) (string, error) {
 	}
 
 	candidate := filepath.Clean(filepath.Join(fs.root, filepath.FromSlash(trimmed)))
-	if !fs.withinRoot(candidate) {
+	if !withinRoot(fs.root, candidate) {
 		return "", ErrInvalidPath
 	}
 
@@ -45,14 +45,15 @@ func (fs *LinuxFilesystem) resolve(logical string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !fs.withinRoot(resolved) {
+	if !withinRoot(fs.root, resolved) {
 		return "", ErrOutsideRoot
 	}
 	return resolved, nil
 }
 
-func (fs *LinuxFilesystem) withinRoot(p string) bool {
-	rel, err := filepath.Rel(fs.root, p)
+// withinRoot reports whether p is inside the root directory.
+func withinRoot(root, p string) bool {
+	rel, err := filepath.Rel(root, p)
 	if err != nil {
 		return false
 	}

@@ -11,6 +11,7 @@ import (
 	"github.com/wtasg/os-browser/src/server/filesystem"
 	"github.com/wtasg/os-browser/src/server/git"
 	"github.com/wtasg/os-browser/src/server/network"
+	"github.com/wtasg/os-browser/src/server/websocket"
 )
 
 const defaultReadLimit = 1 << 20
@@ -21,6 +22,7 @@ type Server struct {
 	disks        disk.Provider
 	network      network.Provider
 	git          git.Provider
+	hub          *websocket.Hub
 	logger       *slog.Logger
 	readLimit    int64
 	allowOrigins []string
@@ -42,6 +44,10 @@ func WithNetwork(p network.Provider) Option {
 
 func WithGit(p git.Provider) Option {
 	return func(s *Server) { s.git = p }
+}
+
+func WithHub(h *websocket.Hub) Option {
+	return func(s *Server) { s.hub = h }
 }
 
 func WithReadLimit(n int64) Option {
@@ -90,6 +96,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/recent", s.handleRecentAdd)
 	mux.HandleFunc("GET /api/settings", s.handleSettingsGet)
 	mux.HandleFunc("PUT /api/settings", s.handleSettingsPut)
+	mux.HandleFunc("GET /ws", s.handleWS)
 	return withCORS(s.allowOrigins, mux)
 }
 
@@ -127,4 +134,8 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
+	websocket.ServeWS(s.hub, s.logger, s.allowOrigins, w, r)
 }
