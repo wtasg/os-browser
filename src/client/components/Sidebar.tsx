@@ -7,6 +7,7 @@ import type { ActivePage } from '../types';
 // icon-only strip when collapsed.
 
 const SECTIONS: { page: ActivePage; label: string; icon: string }[] = [
+  { page: 'search', label: 'Search', icon: '⌕' },
   { page: 'disks', label: 'Disks', icon: '▤' },
   { page: 'recent', label: 'Recent Files', icon: '◷' },
   { page: 'network', label: 'Network', icon: '⌁' },

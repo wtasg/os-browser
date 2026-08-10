@@ -498,6 +498,177 @@ body,
   max-width: 100%;
 }
 
+/* --- Search (§12, step 23) --- */
+.search-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #8884;
+  border-radius: 4px;
+}
+
+.search-mode,
+.search-scope {
+  display: flex;
+  gap: 4px;
+}
+
+.search-tool {
+  border: 1px solid #8884;
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 3px 8px;
+  font-size: 0.9em;
+}
+
+.search-tool.active {
+  background: #88f2;
+  border-color: #88f8;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 160px;
+  padding: 4px 8px;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.search-input:focus {
+  outline: 1px solid #88f;
+}
+
+.search-go {
+  border: 1px solid #8884;
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 4px 12px;
+}
+
+.search-running {
+  font-size: 0.9em;
+  opacity: 0.7;
+}
+
+.search-file-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.search-file-header,
+.search-file-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 3fr) minmax(160px, 2fr) 90px 90px 170px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.search-file-header {
+  border-bottom: 1px solid #8884;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
+.search-file-row {
+  border-bottom: 1px solid #8884;
+  cursor: pointer;
+}
+
+.search-file-row:last-child {
+  border-bottom: 0;
+}
+
+.search-file-row:hover {
+  background: #8882;
+}
+
+.search-file-row:focus {
+  outline: 1px solid #88f;
+}
+
+.search-col-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+.search-col-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-text-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.search-text-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  border: 0;
+  border-bottom: 1px solid #8884;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.search-text-row:last-child {
+  border-bottom: 0;
+}
+
+.search-text-row:hover {
+  background: #8882;
+}
+
+.search-line-ref {
+  white-space: nowrap;
+  opacity: 0.75;
+  font-size: 0.9em;
+}
+
+.search-line-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.85em;
+  color: inherit;
+}
+
 /* --- File preview (§14, §44) --- */
 .file-preview {
   flex: 1;

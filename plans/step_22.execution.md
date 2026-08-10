@@ -72,4 +72,4 @@ File preview for the MVP formats (plan.md §14, §32, §44): opening a file swap
 
 ## Next Steps
 
-- Step 23: Recent Files page (list stored recent entries, click to re-open); the store/endpoints already exist.
+- Step 23: Search UI (`SearchBar` + `SearchView` over the existing `fsSearch`/`fsTextSearch` endpoints, with a truncated-results notice); the search store and API layer already exist.

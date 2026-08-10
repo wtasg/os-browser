@@ -4,6 +4,7 @@ import NavigationBar from './components/NavigationBar';
 import Sidebar from './components/Sidebar';
 import { viewStore } from './stores/view';
 import FilesView from './views/FilesView';
+import SearchView from './views/SearchView';
 
 // Application shell (plan.md §18, §43): sidebar on the left, main region with
 // a navigation bar on top and the content area below, and the details panel
@@ -36,8 +37,7 @@ export default function App() {
                 <p>Recent files view lands in a later step.</p>
               </Match>
               <Match when={page() === 'search'}>
-                <h2>Search</h2>
-                <p>Search view lands in a later step.</p>
+                <SearchView />
               </Match>
             </Switch>
           </section>

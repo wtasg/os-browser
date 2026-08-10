@@ -44,6 +44,11 @@ export interface FileReadResponse {
   content: string;
 }
 
+// The backend wraps search results in a {"results": [...]} envelope.
+interface SearchResponse {
+  results: SearchResult[];
+}
+
 export interface Pagination {
   pageSize?: number;
   cursor?: string;
@@ -140,15 +145,23 @@ export function createApi(baseUrl: string): ApiClient {
     fsRead: (path) =>
       getJSON<FileReadResponse>(`/api/filesystem/read${buildQuery({ path: wirePath(path) })}`),
 
-    fsSearch: (params) =>
-      getJSON<SearchResult[]>(
-        `/api/filesystem/search${buildQuery({ ...params, root: wirePath(params.root ?? '') })}`,
-      ),
+    fsSearch: async (params) =>
+      (await getJSON<SearchResponse>(
+        `/api/filesystem/search${buildQuery({
+          query: params.query,
+          root: wirePath(params.root ?? ''),
+          max_results: params.maxResults,
+        })}`,
+      )).results,
 
-    fsTextSearch: (params) =>
-      getJSON<SearchResult[]>(
-        `/api/filesystem/text-search${buildQuery({ ...params, root: wirePath(params.root ?? '') })}`,
-      ),
+    fsTextSearch: async (params) =>
+      (await getJSON<SearchResponse>(
+        `/api/filesystem/text-search${buildQuery({
+          query: params.query,
+          root: wirePath(params.root ?? ''),
+          max_results: params.maxResults,
+        })}`,
+      )).results,
 
     disks: () => getJSON<Disk[]>('/api/disks'),
 
@@ -169,7 +182,7 @@ export function createApi(baseUrl: string): ApiClient {
     recentList: (limit) => getJSON<RecentFile[]>(`/api/recent${buildQuery({ limit })}`),
 
     recentAdd: (path, fileType) =>
-      postJSON<RecentFile[]>('/api/recent', { path, file_type: fileType }),
+      postJSON<RecentFile[]>('/api/recent', { path: wirePath(path), file_type: fileType }),
 
     settingsGet: () => getJSON<Settings>('/api/settings'),
 

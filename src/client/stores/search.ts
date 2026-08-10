@@ -2,7 +2,13 @@ import { createStore } from 'solid-js/store';
 import { api, ApiError } from '../services/api';
 import type { SearchResult } from '../types';
 
-// Search state (§27): query, scope root, text-vs-filename mode, results, running.
+// Search state (§12, §27): query, scope root, text-vs-filename mode, results,
+// running, and a truncated flag set when the backend hits the result cap so
+// the UI can surface the partial-data caveat (§31). Queries are race-guarded:
+// mode/scope switches or rapid re-submits must not let a stale response
+// overwrite a newer one.
+
+export const SEARCH_MAX_RESULTS = 200;
 
 export interface SearchState {
   query: string;
@@ -11,6 +17,7 @@ export interface SearchState {
   results: SearchResult[];
   running: boolean;
   error: string | null;
+  truncated: boolean;
 }
 
 export interface SearchStore {
@@ -30,23 +37,40 @@ export function createSearchStore(client: typeof api = api): SearchStore {
     results: [],
     running: false,
     error: null,
+    truncated: false,
   });
 
   function message(err: unknown): string {
     return err instanceof ApiError ? err.message : String(err);
   }
 
+  // Guards against out-of-order responses: only the latest run() may commit
+  // results or clear the running flag (§30 — failures must never crash the
+  // app; stale responses must never overwrite newer ones).
+  let requestId = 0;
+
   async function run(): Promise<void> {
     const { query, root, text } = state;
     if (query.trim() === '') {
       return;
     }
-    setState({ running: true, error: null });
+    const id = ++requestId;
+    setState({ running: true, error: null, truncated: false });
     try {
       const fn = text ? client.fsTextSearch : client.fsSearch;
-      const results = await fn({ query, root });
-      setState({ results, running: false });
+      const results = await fn({ query, root, maxResults: SEARCH_MAX_RESULTS });
+      if (id !== requestId) {
+        return;
+      }
+      setState({
+        results,
+        truncated: results.length >= SEARCH_MAX_RESULTS,
+        running: false,
+      });
     } catch (err) {
+      if (id !== requestId) {
+        return;
+      }
       setState({ running: false, error: message(err) });
     }
   }
@@ -57,7 +81,10 @@ export function createSearchStore(client: typeof api = api): SearchStore {
     setRoot: (root) => setState('root', root),
     setText: (text) => setState('text', text),
     run,
-    clear: () => setState({ query: '', results: [], error: null }),
+    clear: () => {
+      requestId += 1;
+      setState({ query: '', results: [], error: null, truncated: false, running: false });
+    },
   };
 }
 
