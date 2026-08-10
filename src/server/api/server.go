@@ -133,6 +133,11 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 			resp["database"] = "ok"
 		}
 	}
+	if _, err := s.fs.Stat(ctx, ""); err != nil {
+		resp["filesystem"] = "error"
+	} else {
+		resp["filesystem"] = "ok"
+	}
 	writeJSON(w, http.StatusOK, resp)
 }
 
