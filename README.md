@@ -29,6 +29,22 @@ The system is designed with interface-based abstractions that isolate Linux OS p
 
 ---
 
+## Quick Start (Build & Run Helper Scripts)
+
+Helper scripts in `scripts/` automate building and running both services:
+
+```bash
+# 1. Build both frontend and backend
+./scripts/build.sh
+
+# 2. Build and launch both backend (:25001) and frontend (:25002)
+./scripts/run.sh
+```
+
+Open `http://localhost:25002` in your web browser after running `./scripts/run.sh`.
+
+---
+
 ## Core Security & Read-Only Safety Boundary
 
 `os-browser` is strictly read-only by design:
@@ -76,7 +92,10 @@ Before starting `os-browser`, ensure the following tools are installed on your L
 
 ### Start Backend Server
 
+To run the backend server in development mode:
+
 ```bash
+# From project root:
 go run ./src/server/cmd/server
 ```
 
@@ -92,24 +111,53 @@ The SolidJS frontend runs on `http://127.0.0.1:25002`. Open this URL in your web
 
 ---
 
-## Build & Testing Commands
+## Building the Project
 
-### Type Checking & Production Frontend Build
+### Using Automated Scripts
 
+```bash
+./scripts/build
+```
+
+### Manual Build Steps
+
+#### 1. Building the Frontend
+To type-check and compile the production frontend distribution:
 ```bash
 npx tsc --noEmit
 npm run build
 ```
+This produces optimized production assets in `dist/`.
 
-### Backend Build & Static Analysis
+#### 2. Building the Backend
+The Go entry point main package resides in `src/server/cmd/server`.
 
+From the project root:
 ```bash
-go vet ./...
 go build -o server.exe ./src/server/cmd/server
 ```
 
-### Full Go Server Test Suite
+Alternatively, from within `src/server/cmd/server`:
+```bash
+cd src/server/cmd/server
+go build
+```
 
+To run the built backend executable:
+```bash
+./server.exe
+```
+
+---
+
+## Testing Commands
+
+### Backend Static Analysis
+```bash
+go vet ./...
+```
+
+### Full Go Server Test Suite
 ```bash
 go test -count=1 ./src/server/...
 ```
