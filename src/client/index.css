@@ -241,6 +241,16 @@ body,
   word-break: break-all;
 }
 
+.details-note {
+  margin: 8px 0 0;
+  font-size: 0.9em;
+  opacity: 0.7;
+}
+
+.details-note.state-error {
+  opacity: 1;
+}
+
 /* --- Filesystem browser (§7, §9, §10, §11) --- */
 .files-view {
   display: flex;

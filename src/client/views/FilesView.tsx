@@ -20,6 +20,14 @@ export default function FilesView() {
     void filesystemStore.load(navigationStore.state.path);
   });
 
+  // Selection resets to null when a new listing loads; the details panel
+  // closes with it (plan.md §43: selection cleared ⇒ panel dismissed).
+  createEffect(() => {
+    if (filesystemStore.state.selectedPath === null) {
+      detailsStore.closeDetails();
+    }
+  });
+
   function open(item: FileInfo): void {
     if (item.type === 'directory') {
       navigationStore.openPath(item.path);

@@ -1,11 +1,15 @@
 import { Show } from 'solid-js';
 import { detailsStore } from '../stores/details';
-import { formatBytes, formatDate } from '../utils/format';
+import { formatSize, formatTime, formatType } from '../utils/format';
 import GitBadge from './GitBadge';
 
 // Details panel rendered inside the main content area (plan.md §18, §43).
 // Closed by default; appears when an item is selected and is closable.
-// Shows created time and git status when the backend provides them (§7).
+// Fields per §7: name, path, type, size, modified, created when available,
+// and git status for directories. Directories show their direct children
+// count (from `fsStat` — never a recursive scan). The listing data renders
+// immediately; a background fsStat refresh fills in the fresh details.
+// Failed refreshes keep the known data and show an inline error.
 
 export default function DetailsPanel() {
   return (
@@ -25,26 +29,38 @@ export default function DetailsPanel() {
               <dt>Path</dt>
               <dd>{item().path}</dd>
               <dt>Type</dt>
-              <dd>{item().type}</dd>
+              <dd>{formatType(item().type)}</dd>
               <dt>Size</dt>
-              <dd>{item().type === 'directory' ? '—' : formatBytes(item().size)}</dd>
+              <dd>{item().type === 'directory' ? '—' : formatSize(item().size)}</dd>
               <dt>Modified</dt>
-              <dd>{formatDate(item().modified)}</dd>
+              <dd>{formatTime(item().modified)}</dd>
               <Show when={item().created}>
                 {(created) => (
                   <>
                     <dt>Created</dt>
-                    <dd>{formatDate(created())}</dd>
+                    <dd>{formatTime(created())}</dd>
                   </>
                 )}
               </Show>
               <Show when={item().type === 'directory'}>
+                <Show when={item().children_count != null}>
+                  <dt>Contents</dt>
+                  <dd>
+                    {item().children_count} {item().children_count === 1 ? 'item' : 'items'}
+                  </dd>
+                </Show>
                 <dt>Git</dt>
                 <dd>
                   <GitBadge path={item().path} />
                 </dd>
               </Show>
             </dl>
+            <Show when={detailsStore.state.loading}>
+              <p class="details-note">Refreshing details…</p>
+            </Show>
+            <Show when={detailsStore.state.error}>
+              {(error) => <p class="state-error details-note">{error()}</p>}
+            </Show>
           </aside>
         )}
       </Show>

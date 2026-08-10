@@ -1,6 +1,8 @@
-// Small formatting helpers shared by shell and listing components.
+import type { EntryType } from '../types';
 
-export function formatBytes(bytes: number): string {
+// Small formatting helpers shared by shell and listing components (step 21).
+
+export function formatSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) {
     return '0 B';
   }
@@ -15,7 +17,18 @@ export function formatBytes(bytes: number): string {
   return `${value} ${units[unit]}`;
 }
 
-export function formatDate(iso: string): string {
+export function formatTime(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+}
+
+const TYPE_LABELS: Record<EntryType, string> = {
+  directory: 'Directory',
+  file: 'File',
+  symlink: 'Symbolic link',
+  special: 'Special',
+};
+
+export function formatType(type: EntryType): string {
+  return TYPE_LABELS[type] ?? type;
 }

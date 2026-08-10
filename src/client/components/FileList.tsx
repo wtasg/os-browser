@@ -3,7 +3,7 @@ import { detailsStore } from '../stores/details';
 import { filesystemStore } from '../stores/filesystem';
 import { navigationStore } from '../stores/navigation';
 import { previewStore } from '../stores/preview';
-import { formatBytes, formatDate } from '../utils/format';
+import { formatSize, formatTime } from '../utils/format';
 import { typeIcon } from '../utils/icons';
 import { dirname } from '../utils/path';
 import GitBadge from './GitBadge';
@@ -129,9 +129,9 @@ export default function FileList() {
             </span>
             <span class="col col-type">{item.type}</span>
             <span class="col col-size">
-              {item.type === 'directory' ? '—' : formatBytes(item.size)}
+              {item.type === 'directory' ? '—' : formatSize(item.size)}
             </span>
-            <span class="col col-modified">{formatDate(item.modified)}</span>
+            <span class="col col-modified">{formatTime(item.modified)}</span>
           </div>
         )}
       </For>
