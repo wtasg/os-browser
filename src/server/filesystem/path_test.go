@@ -343,3 +343,86 @@ func repeatStr(s string, n int) string {
 	}
 	return string(out)
 }
+
+// TestAppToLogical covers the application-path conversion used by favorites
+// (plan.md §3, §14): "~/..." form, root "~", absolute paths inside/outside the
+// root, and already-logical paths.
+func TestAppToLogical(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "Documents"), 0o755); err != nil {
+		t.Fatalf("MkdirAll: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "README.md"), []byte("x"), 0o644); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+
+	fs, err := New(root)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	cases := []struct {
+		app  string
+		want string
+	}{
+		{app: "~", want: ""},
+		{app: "~/", want: ""},
+		{app: "~/README.md", want: "README.md"},
+		{app: "~/Documents", want: "Documents"},
+		{app: filepath.Join(root, "README.md"), want: "README.md"},
+		{app: filepath.Join(root, "Documents"), want: "Documents"},
+		{app: "README.md", want: "README.md"},
+		{app: "  ~/README.md  ", want: "README.md"},
+		{app: "~/a/b/c", want: "a/b/c"},
+	}
+	for _, tc := range cases {
+		t.Run("convert_"+tc.app, func(t *testing.T) {
+			got, err := fs.AppToLogical(tc.app)
+			if err != nil {
+				t.Fatalf("AppToLogical(%q): %v", tc.app, err)
+			}
+			if got != tc.want {
+				t.Errorf("AppToLogical(%q) = %q, want %q", tc.app, got, tc.want)
+			}
+		})
+	}
+
+	rejected := []string{
+		"",
+		" ",
+		"/",
+		filepath.Join(t.TempDir(), "outside"), // absolute path outside the root
+		"/etc/passwd",
+	}
+	for _, p := range rejected {
+		t.Run("reject_"+p, func(t *testing.T) {
+			if _, err := fs.AppToLogical(p); err == nil {
+				t.Errorf("AppToLogical(%q): expected error", p)
+			}
+		})
+	}
+}
+
+// TestLogicalToApp covers the storage/wire form produced for favorites.
+func TestLogicalToApp(t *testing.T) {
+	fs, err := New(t.TempDir())
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	cases := []struct {
+		logical string
+		want    string
+	}{
+		{logical: "", want: "~"},
+		{logical: "/", want: "~"},
+		{logical: "README.md", want: "~/README.md"},
+		{logical: "/README.md", want: "~/README.md"},
+		{logical: "projects/os-browser", want: "~/projects/os-browser"},
+	}
+	for _, tc := range cases {
+		if got := fs.LogicalToApp(tc.logical); got != tc.want {
+			t.Errorf("LogicalToApp(%q) = %q, want %q", tc.logical, got, tc.want)
+		}
+	}
+}

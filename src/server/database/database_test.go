@@ -38,7 +38,7 @@ func testStore(t *testing.T) *PostgresStore {
 	if err := store.Migrate(ctx); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	if _, err := store.pool.Exec(ctx, `TRUNCATE TABLE recent_files, user_settings`); err != nil {
+	if _, err := store.pool.Exec(ctx, `TRUNCATE TABLE recent_files, user_settings, favorites`); err != nil {
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Cleanup(store.Close)
@@ -282,5 +282,86 @@ func TestListSettings(t *testing.T) {
 	}
 	if !strings.Contains(string(all["view"]), `"list"`) {
 		t.Errorf("view = %s", all["view"])
+	}
+}
+
+// TestFavoriteAddUpsertNoDuplicates verifies re-favoriting a path keeps a
+// single row (ON CONFLICT) and refreshes it (plan.md §15).
+func TestFavoriteAddUpsertNoDuplicates(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+
+	first, err := store.AddFavorite(ctx, "~/report.pdf", "report.pdf", "file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.ID == 0 || first.Path != "~/report.pdf" || first.Name != "report.pdf" {
+		t.Errorf("first = %+v", first)
+	}
+	time.Sleep(5 * time.Millisecond)
+	second, err := store.AddFavorite(ctx, "~/report.pdf", "report.pdf", "file")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	favorites, err := store.ListFavorites(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(favorites) != 1 {
+		t.Fatalf("got %d favorites, want 1 (no duplicate rows)", len(favorites))
+	}
+	if favorites[0].ID != first.ID {
+		t.Errorf("id changed across upsert: %d → %d", first.ID, favorites[0].ID)
+	}
+	if second.ID != first.ID {
+		t.Errorf("second id = %d, want %d", second.ID, first.ID)
+	}
+	if favorites[0].FavoritedAt.Before(first.FavoritedAt) {
+		t.Error("favorited_at not refreshed on upsert")
+	}
+}
+
+func TestFavoriteOrderingAndRemove(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+
+	_, err := store.AddFavorite(ctx, "~/a.txt", "a.txt", "file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(2 * time.Millisecond)
+	b, err := store.AddFavorite(ctx, "~/b.txt", "b.txt", "file")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	favorites, err := store.ListFavorites(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(favorites) != 2 || favorites[0].Path != "~/b.txt" || favorites[1].Path != "~/a.txt" {
+		t.Fatalf("newest first = %+v", favorites)
+	}
+
+	isFav, err := store.IsFavorite(ctx, "~/a.txt")
+	if err != nil || !isFav {
+		t.Fatalf("isFavorite(a) = %v err=%v", isFav, err)
+	}
+
+	if err := store.RemoveFavorite(ctx, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	favorites, err = store.ListFavorites(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(favorites) != 1 || favorites[0].Path != "~/a.txt" {
+		t.Fatalf("after remove = %+v", favorites)
+	}
+
+	// Removing a nonexistent id is a no-op, not an error.
+	if err := store.RemoveFavorite(ctx, b.ID); err != nil {
+		t.Errorf("remove nonexistent: %v", err)
 	}
 }

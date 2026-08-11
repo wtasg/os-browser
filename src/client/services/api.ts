@@ -4,6 +4,7 @@ import type {
   DirectoryListing,
   Disk,
   ErrorResponse,
+  Favorite,
   FileInfo,
   GitInfo,
   HealthResponse,
@@ -75,6 +76,10 @@ export interface ApiClient {
   recentAdd(path: string, fileType?: string): Promise<RecentFile[]>;
   settingsGet(): Promise<Settings>;
   settingsPut(updates: Settings): Promise<Settings>;
+  favoritesList(): Promise<Favorite[]>;
+  favoriteAdd(path: string): Promise<Favorite>;
+  favoriteRemove(id: number): Promise<Favorite[]>;
+  favoriteNames(): Promise<string[]>;
 
   // Low-level helpers, used by the endpoints above and available for
   // mock-friendly callers that need a bespoke request.
@@ -92,6 +97,14 @@ function wirePath(path: string): string {
     return '';
   }
   return path.replace(/^\/+/, '');
+}
+
+// appPath converts a canonical logical path to the application-path form
+// ("~/...", root = "~") used by favorites (plan.md §3, §14). Exported so
+// stores can derive the wire form without reaching into URL plumbing.
+export function appPath(path: string): string {
+  const wired = wirePath(path);
+  return wired === '' ? '~' : `~/${wired}`;
 }
 
 function buildQuery(params: Record<string, string | number | undefined>): string {
@@ -131,13 +144,11 @@ export function createApi(baseUrl: string): ApiClient {
     fsRoot: () => getJSON<RootInfo>('/api/filesystem/root'),
 
     fsList: (path, opts) =>
-      getJSON<DirectoryListing>(
-        `/api/filesystem/list${buildQuery({
-          path: wirePath(path),
-          page_size: opts?.pageSize,
-          cursor: opts?.cursor,
-        })}`,
-      ),
+      postJSON<DirectoryListing>('/api/filesystem/list', {
+        path: wirePath(path),
+        page_size: opts?.pageSize,
+        cursor: opts?.cursor,
+      }),
 
     fsStat: (path) =>
       getJSON<FileInfo>(`/api/filesystem/stat${buildQuery({ path: wirePath(path) })}`),
@@ -146,22 +157,18 @@ export function createApi(baseUrl: string): ApiClient {
       getJSON<FileReadResponse>(`/api/filesystem/read${buildQuery({ path: wirePath(path) })}`),
 
     fsSearch: async (params) =>
-      (await getJSON<SearchResponse>(
-        `/api/filesystem/search${buildQuery({
-          query: params.query,
-          root: wirePath(params.root ?? ''),
-          max_results: params.maxResults,
-        })}`,
-      )).results,
+      (await postJSON<SearchResponse>('/api/filesystem/search', {
+        query: params.query,
+        root: wirePath(params.root ?? ''),
+        max_results: params.maxResults,
+      })).results,
 
     fsTextSearch: async (params) =>
-      (await getJSON<SearchResponse>(
-        `/api/filesystem/text-search${buildQuery({
-          query: params.query,
-          root: wirePath(params.root ?? ''),
-          max_results: params.maxResults,
-        })}`,
-      )).results,
+      (await postJSON<SearchResponse>('/api/filesystem/text-search', {
+        query: params.query,
+        root: wirePath(params.root ?? ''),
+        max_results: params.maxResults,
+      })).results,
 
     disks: () => getJSON<Disk[]>('/api/disks'),
 
@@ -187,6 +194,21 @@ export function createApi(baseUrl: string): ApiClient {
     settingsGet: () => getJSON<Settings>('/api/settings'),
 
     settingsPut: (updates) => postJSON<Settings>('/api/settings', updates),
+
+    favoritesList: () => getJSON<Favorite[]>('/api/favorites'),
+
+    favoriteAdd: (path) =>
+      postJSON<Favorite>('/api/favorites', { path: appPath(path) }),
+
+    favoriteRemove: (id) =>
+      request<Favorite[]>(root, '/api/favorites', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      }),
+
+    favoriteNames: async () =>
+      (await getJSON<{ names: string[] }>('/api/favorites/names')).names,
   };
 }
 

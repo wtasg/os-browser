@@ -113,6 +113,16 @@ export interface RecentFile {
   file_type: string;
 }
 
+// Favorite is a persisted bookmark. Path uses the application representation
+// ("~/..." under the user's home) per plan.md §3, §15.
+export interface Favorite {
+  id: number;
+  path: string;
+  name: string;
+  file_type: string;
+  favorited_at: string;
+}
+
 // Settings is a flat key→value object persisted per-key in user_settings.
 export type Settings = Record<string, unknown>;
 

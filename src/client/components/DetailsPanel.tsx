@@ -1,5 +1,6 @@
 import { Show } from 'solid-js';
 import { detailsStore } from '../stores/details';
+import { favoritesStore } from '../stores/favorites';
 import { formatSize, formatTime, formatType } from '../utils/format';
 import GitBadge from './GitBadge';
 
@@ -10,6 +11,7 @@ import GitBadge from './GitBadge';
 // count (from `fsStat` — never a recursive scan). The listing data renders
 // immediately; a background fsStat refresh fills in the fresh details.
 // Failed refreshes keep the known data and show an inline error.
+// The header star toggles the selected item's favorite status (§15).
 
 export default function DetailsPanel() {
   return (
@@ -19,9 +21,35 @@ export default function DetailsPanel() {
           <aside class="details-panel" aria-label="Details">
             <div class="details-header">
               <strong>Details</strong>
-              <button onClick={detailsStore.closeDetails} title="Close" aria-label="Close details">
-                ×
-              </button>
+              <span class="details-header-actions">
+                <button
+                  class="favorite-star"
+                  title={
+                    favoritesStore.isFavoritePath(item().path)
+                      ? 'Remove from favorites'
+                      : 'Add to favorites'
+                  }
+                  aria-label={
+                    favoritesStore.isFavoritePath(item().path)
+                      ? 'Remove from favorites'
+                      : 'Add to favorites'
+                  }
+                  aria-pressed={favoritesStore.isFavoritePath(item().path)}
+                  onClick={() => {
+                    const existing = favoritesStore.favoritePath(item().path);
+                    if (existing) {
+                      void favoritesStore.remove(existing.id);
+                    } else {
+                      void favoritesStore.add(item().path);
+                    }
+                  }}
+                >
+                  {favoritesStore.isFavoritePath(item().path) ? '★' : '☆'}
+                </button>
+                <button onClick={detailsStore.closeDetails} title="Close" aria-label="Close details">
+                  ×
+                </button>
+              </span>
             </div>
             <dl class="details-body">
               <dt>Name</dt>

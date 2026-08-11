@@ -26,6 +26,13 @@ type Store interface {
 	AddRecent(ctx context.Context, path, fileType string) error
 	ListRecent(ctx context.Context, limit int) ([]RecentFile, error)
 	PruneRecent(ctx context.Context, limit int) error
+
+	// Favorites extensions (plan.md §15)
+	AddFavorite(ctx context.Context, path, name, fileType string) (*Favorite, error)
+	RemoveFavorite(ctx context.Context, id int64) error
+	ListFavorites(ctx context.Context) ([]Favorite, error)
+	IsFavorite(ctx context.Context, path string) (bool, error)
+
 	SetSetting(ctx context.Context, key string, value any) error
 	GetSetting(ctx context.Context, key string) (json.RawMessage, bool, error)
 	ListSettings(ctx context.Context) (map[string]json.RawMessage, error)

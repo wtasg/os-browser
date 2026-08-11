@@ -62,6 +62,7 @@ func (f *fakeGit) RepositoryInfo(_ context.Context, path string) (*models.GitInf
 type fakeStore struct {
 	database.Store
 	recentFiles []database.RecentFile
+	favorites   []database.Favorite
 	settings    map[string]json.RawMessage
 	addCalls    []string
 	err         error
@@ -99,6 +100,60 @@ func (f *fakeStore) SetSetting(_ context.Context, key string, value any) error {
 	encoded, _ := json.Marshal(value)
 	f.settings[key] = encoded
 	return nil
+}
+
+func (f *fakeStore) AddFavorite(_ context.Context, path, name, fileType string) (*database.Favorite, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	fav := &database.Favorite{Path: path, Name: name, FileType: fileType, FavoritedAt: time.Now()}
+	replaced := false
+	for i, existing := range f.favorites {
+		if existing.Path == path {
+			fav.ID = existing.ID
+			f.favorites[i] = *fav
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		fav.ID = int64(len(f.favorites) + 1)
+		f.favorites = append([]database.Favorite{*fav}, f.favorites...)
+	}
+	return fav, nil
+}
+
+func (f *fakeStore) RemoveFavorite(_ context.Context, id int64) error {
+	if f.err != nil {
+		return f.err
+	}
+	kept := f.favorites[:0]
+	for _, fav := range f.favorites {
+		if fav.ID != id {
+			kept = append(kept, fav)
+		}
+	}
+	f.favorites = kept
+	return nil
+}
+
+func (f *fakeStore) ListFavorites(_ context.Context) ([]database.Favorite, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.favorites, nil
+}
+
+func (f *fakeStore) IsFavorite(_ context.Context, path string) (bool, error) {
+	if f.err != nil {
+		return false, f.err
+	}
+	for _, fav := range f.favorites {
+		if fav.Path == path {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func do(t *testing.T, method, url, path, body string) (*http.Response, []byte) {

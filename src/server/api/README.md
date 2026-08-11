@@ -10,12 +10,15 @@ This package provides the HTTP REST API router, endpoint request handlers, CORS 
 | :--- | :--- | :--- | :--- |
 | `/api/health` | `GET` | `handleHealth` | Health check endpoint returning backend, database, and filesystem status. |
 | `/api/filesystem/root` | `GET` | `handleRoot` | Returns absolute user home directory and logical root `/`. |
-| `/api/filesystem/list` | `GET` | `handleList` | Lists directory entries with sorting and pagination parameters. |
+| `/api/filesystem/list` | `POST` | `handleList` | Lists directory entries; JSON body `{path, page_size, cursor}` (§14). |
 | `/api/filesystem/stat` | `GET` | `handleStat` | Returns detailed stat metadata for a file or directory. |
 | `/api/filesystem/read` | `GET` | `handleRead` | Reads bounded plain text file content (capped at 1 MiB). |
 | `/api/filesystem/raw` | `GET` | `handleRaw` | Streams raw binary/media bytes (PDF iframe, images, SVG with CSP). |
-| `/api/filesystem/search` | `GET` | `handleSearch` | Conducts filename/path searches using pattern matching. |
-| `/api/filesystem/text-search` | `GET` | `handleTextSearch` | Conducts text content searches inside text files. |
+| `/api/filesystem/search` | `POST` | `handleSearch` | Conducts filename/path searches; JSON body `{query, root, max_results}`. |
+| `/api/filesystem/text-search` | `POST` | `handleTextSearch` | Conducts text content searches; JSON body `{query, root, max_results}`. |
+| `/api/favorites` | `GET`, `POST` | `handleFavoritesList`, `handleFavoriteAdd` | Lists favorites (newest first) and adds one from an application path. |
+| `/api/favorites/names` | `GET` | `handleListFavoriteFilenames` | Returns just the favorite filenames (toolbar dropdown). |
+| `/api/favorites` | `DELETE` | `handleFavoriteRemove` | Removes a favorite by its database ID (`{ "id": number }` body). |
 | `/api/disks` | `GET` | `handleDisks` | Lists OS disk partitions with in-root mount logical path resolution. |
 | `/api/network/interfaces` | `GET` | `handleNetworkInterfaces` | Returns network interface list (always marshals `[]`). |
 | `/api/network/connections` | `GET` | `handleNetworkConnections` | Returns active network connection list. |
@@ -30,4 +33,4 @@ This package provides the HTTP REST API router, endpoint request handlers, CORS 
 
 ## Safety Enforcement (`safety_test.go`)
 
-`TestNoDestructiveFilesystemRoutes` audits all registered routes to verify that `POST`, `PUT`, `DELETE`, and `PATCH` HTTP verbs on filesystem resources are strictly rejected with HTTP `405 Method Not Allowed`.
+`TestNoDestructiveFilesystemRoutes` audits all registered routes to verify that no verb mutates the tree: write-intent verbs (`PUT`, `PATCH`, `DELETE`) are strictly rejected, and `POST` is served only on the body-carrying read endpoints (list, search, text-search — plan.md §14) where it never modifies a file. `TestReadOnlyVerbsOnly` asserts the registered surface is exactly the read-only verb set.

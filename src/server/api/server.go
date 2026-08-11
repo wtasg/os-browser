@@ -81,12 +81,16 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", s.handleHealth)
 	mux.HandleFunc("GET /api/filesystem/root", s.handleRoot)
-	mux.HandleFunc("GET /api/filesystem/list", s.handleList)
+	mux.HandleFunc("POST /api/filesystem/list", s.handleList)
 	mux.HandleFunc("GET /api/filesystem/stat", s.handleStat)
 	mux.HandleFunc("GET /api/filesystem/read", s.handleRead)
 	mux.HandleFunc("GET /api/filesystem/raw", s.handleRaw)
-	mux.HandleFunc("GET /api/filesystem/search", s.handleSearch)
-	mux.HandleFunc("GET /api/filesystem/text-search", s.handleTextSearch)
+	mux.HandleFunc("POST /api/filesystem/search", s.handleSearch)
+	mux.HandleFunc("POST /api/filesystem/text-search", s.handleTextSearch)
+	mux.HandleFunc("GET /api/favorites", s.handleFavoritesList)
+	mux.HandleFunc("POST /api/favorites", s.handleFavoriteAdd)
+	mux.HandleFunc("DELETE /api/favorites", s.handleFavoriteRemove)
+	mux.HandleFunc("GET /api/favorites/names", s.handleListFavoriteFilenames)
 	mux.HandleFunc("GET /api/disks", s.handleDisks)
 	mux.HandleFunc("GET /api/network/interfaces", s.handleNetworkInterfaces)
 	mux.HandleFunc("GET /api/network/connections", s.handleNetworkConnections)
@@ -120,7 +124,7 @@ func withCORS(allowOrigins []string, next http.Handler) http.Handler {
 			w.Header().Set("Vary", "Origin")
 		}
 		if r.Method == http.MethodOptions {
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 			w.WriteHeader(http.StatusNoContent)
 			return

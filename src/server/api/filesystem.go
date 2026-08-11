@@ -1,11 +1,11 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/wtasg/os-browser/src/server/models"
@@ -22,6 +22,14 @@ type searchResponse struct {
 	Results []models.SearchResult `json:"results"`
 }
 
+// listRequest is the JSON body of POST /api/filesystem/list (plan.md §14):
+// path-bearing filesystem requests use request bodies, never query parameters.
+type listRequest struct {
+	Path     string `json:"path"`
+	PageSize int    `json:"page_size"`
+	Cursor   string `json:"cursor"`
+}
+
 func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{
 		"root":          "/",
@@ -30,24 +38,27 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
-	p := r.URL.Query().Get("path")
+	var req listRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeBadRequest(w, "", "invalid JSON body")
+		return
+	}
 
 	opts := models.ListOptions{}
-	if raw := r.URL.Query().Get("page_size"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil || n < 0 {
-			writeBadRequest(w, p, "page_size must be a non-negative integer")
-			return
-		}
-		opts.PageSize = n
+	if req.PageSize < 0 {
+		writeBadRequest(w, req.Path, "page_size must be a non-negative integer")
+		return
 	}
-	if c := r.URL.Query().Get("cursor"); c != "" {
-		opts.Cursor = c
+	if req.PageSize > 0 {
+		opts.PageSize = req.PageSize
+	}
+	if req.Cursor != "" {
+		opts.Cursor = req.Cursor
 	}
 
-	listing, err := s.fs.List(r.Context(), p, opts)
+	listing, err := s.fs.List(r.Context(), req.Path, opts)
 	if err != nil {
-		writeError(w, p, err)
+		writeError(w, req.Path, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, listing)
@@ -160,25 +171,34 @@ func readLimited(rc io.Reader, limit int) (string, bool) {
 	return string(buf[:n]), false
 }
 
+type searchRequest struct {
+	Query       string `json:"query"`
+	Root        string `json:"root"`
+	MaxResults  int    `json:"max_results"`
+	MaxFileSize int    `json:"max_file_bytes"`
+}
+
 func (s *Server) parseSearch(r *http.Request, text bool) (models.SearchOptions, bool) {
+	var req searchRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return models.SearchOptions{}, false
+	}
 	opts := models.SearchOptions{
-		Query:      strings.TrimSpace(r.URL.Query().Get("query")),
-		Root:       r.URL.Query().Get("root"),
+		Query:      strings.TrimSpace(req.Query),
+		Root:       req.Root,
 		TextSearch: text,
 	}
-	if raw := r.URL.Query().Get("max_results"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil || n <= 0 {
+	if req.MaxResults != 0 {
+		if req.MaxResults < 0 {
 			return opts, false
 		}
-		opts.MaxResults = n
+		opts.MaxResults = req.MaxResults
 	}
-	if raw := r.URL.Query().Get("max_file_bytes"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil || n <= 0 {
+	if req.MaxFileSize != 0 {
+		if req.MaxFileSize < 0 {
 			return opts, false
 		}
-		opts.MaxFileBytes = n
+		opts.MaxFileBytes = req.MaxFileSize
 	}
 	return opts, true
 }
@@ -217,4 +237,25 @@ func (s *Server) handleTextSearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, searchResponse{Results: results})
+}
+
+// handleListFavoriteFilenames lists only the base names of favorited files
+// (client displays them in a toolbar dropdown; plan.md §15).
+func (s *Server) handleListFavoriteFilenames(w http.ResponseWriter, r *http.Request) {
+	if s.store == nil {
+		writeError(w, "", errStoreUnavailable)
+		return
+	}
+	favorites, err := s.store.ListFavorites(r.Context())
+	if err != nil {
+		writeError(w, "", err)
+		return
+	}
+	names := make([]string, 0, len(favorites))
+	for _, f := range favorites {
+		names = append(names, f.Name)
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Names []string `json:"names"`
+	}{Names: names})
 }

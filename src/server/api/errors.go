@@ -45,6 +45,8 @@ func mapError(err error) (ErrorBody, int) {
 		return ErrorBody{Code: codeInvalidPath, Message: err.Error()}, http.StatusBadRequest
 	case errors.Is(err, filesystem.ErrNotDirectory), errors.Is(err, filesystem.ErrNotFile):
 		return ErrorBody{Code: codeBadRequest, Message: err.Error()}, http.StatusBadRequest
+	case errors.Is(err, filesystem.ErrUnsupportedOperation):
+		return ErrorBody{Code: codeUnsupported, Message: err.Error()}, http.StatusNotImplemented
 	case errors.Is(err, errBadRequest):
 		return ErrorBody{Code: codeBadRequest, Message: err.Error()}, http.StatusBadRequest
 	case errors.Is(err, errStoreUnavailable):

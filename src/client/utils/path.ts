@@ -28,3 +28,11 @@ export function dirname(path: string): string {
   const slash = normalized.lastIndexOf('/');
   return slash <= 0 ? '/' : normalized.slice(0, slash);
 }
+
+// fromAppPath converts the application-path form used by favorites
+// ("~/...", root = "~" — plan.md §3, §14) back to the canonical root-relative
+// logical form the navigation layer uses ("/", "/projects/os-browser").
+export function fromAppPath(app: string): string {
+  const stripped = app.startsWith('~/') ? app.slice(2) : app === '~' ? '' : app;
+  return normalizePath(stripped);
+}

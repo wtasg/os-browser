@@ -146,6 +146,61 @@ body,
   overflow: hidden;
 }
 
+.favorites-dropdown {
+  position: relative;
+}
+
+.favorites-toggle {
+  border: 1px solid #8884;
+  background: none;
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.favorites-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: 180px;
+  max-width: 320px;
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid #8885;
+  border-radius: 6px;
+  background: var(--surface, #1e1f22);
+  box-shadow: 0 4px 12px #0008;
+  z-index: 30;
+  padding: 4px;
+}
+
+.favorites-menu-empty {
+  padding: 8px;
+  opacity: 0.7;
+  font-size: 13px;
+}
+
+.favorites-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.favorites-menu-item:hover {
+  background: #8882;
+}
+
 .crumb {
   border: 0;
   background: none;
@@ -261,6 +316,21 @@ body,
   border-radius: 4px;
   cursor: pointer;
   padding: 0 6px;
+}
+
+.details-header-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.favorite-star {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.favorite-star[aria-pressed='true'] {
+  color: #f5c518;
 }
 
 .details-body {

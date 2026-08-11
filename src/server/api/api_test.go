@@ -95,7 +95,7 @@ func TestListItems(t *testing.T) {
 	}
 	ts := newTestServer(t, root)
 
-	resp, body := get(t, ts.URL, "/api/filesystem/list")
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/filesystem/list", "{}")
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
 	}
@@ -121,7 +121,7 @@ func TestListNestedPath(t *testing.T) {
 	}
 	ts := newTestServer(t, root)
 
-	resp, body := get(t, ts.URL, "/api/filesystem/list?path=sub")
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/filesystem/list", `{"path":"sub"}`)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
 	}
@@ -139,7 +139,7 @@ func TestListNestedPath(t *testing.T) {
 
 func TestListTraversalRejected(t *testing.T) {
 	ts := newTestServer(t, t.TempDir())
-	resp, body := get(t, ts.URL, "/api/filesystem/list?path=..%2f..")
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/filesystem/list", `{"path":"../.."}`)
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", resp.StatusCode)
 	}
@@ -151,7 +151,7 @@ func TestListTraversalRejected(t *testing.T) {
 
 func TestListNotFound(t *testing.T) {
 	ts := newTestServer(t, t.TempDir())
-	resp, body := get(t, ts.URL, "/api/filesystem/list?path=missing")
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/filesystem/list", `{"path":"missing"}`)
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", resp.StatusCode)
 	}
@@ -170,7 +170,7 @@ func TestListPagination(t *testing.T) {
 	}
 	ts := newTestServer(t, root)
 
-	resp, body := get(t, ts.URL, "/api/filesystem/list?page_size=50")
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/filesystem/list", `{"page_size":50}`)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d", resp.StatusCode)
 	}
@@ -188,7 +188,8 @@ func TestListPagination(t *testing.T) {
 		t.Fatal("next_cursor empty")
 	}
 
-	resp2, body2 := get(t, ts.URL, "/api/filesystem/list?page_size=50&cursor="+page1.NextCursor)
+	resp2, body2 := do(t, http.MethodPost, ts.URL, "/api/filesystem/list",
+		`{"page_size":50,"cursor":"`+page1.NextCursor+`"}`)
 	if resp2.StatusCode != http.StatusOK {
 		t.Fatalf("page2 status = %d", resp2.StatusCode)
 	}
@@ -203,7 +204,7 @@ func TestListPagination(t *testing.T) {
 
 func TestListBadPageSize(t *testing.T) {
 	ts := newTestServer(t, t.TempDir())
-	resp, _ := get(t, ts.URL, "/api/filesystem/list?page_size=abc")
+	resp, _ := do(t, http.MethodPost, ts.URL, "/api/filesystem/list", `{"page_size":"abc"}`)
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", resp.StatusCode)
 	}
@@ -415,7 +416,7 @@ func TestSearch(t *testing.T) {
 	}
 	ts := newTestServer(t, root)
 
-	resp, body := get(t, ts.URL, "/api/filesystem/search?query=report")
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/filesystem/search", `{"query":"report"}`)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
 	}
@@ -438,7 +439,7 @@ func TestTextSearch(t *testing.T) {
 	}
 	ts := newTestServer(t, root)
 
-	resp, body := get(t, ts.URL, "/api/filesystem/text-search?query=world")
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/filesystem/text-search", `{"query":"world"}`)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
 	}
@@ -453,7 +454,7 @@ func TestTextSearch(t *testing.T) {
 
 func TestSearchQueryRequired(t *testing.T) {
 	ts := newTestServer(t, t.TempDir())
-	resp, body := get(t, ts.URL, "/api/filesystem/search")
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/filesystem/search", `{}`)
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", resp.StatusCode)
 	}
@@ -465,7 +466,7 @@ func TestSearchQueryRequired(t *testing.T) {
 
 func TestSearchTraversalRoot(t *testing.T) {
 	ts := newTestServer(t, t.TempDir())
-	resp, body := get(t, ts.URL, "/api/filesystem/search?query=x&root=..")
+	resp, body := do(t, http.MethodPost, ts.URL, "/api/filesystem/search", `{"query":"x","root":".."}`)
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", resp.StatusCode)
 	}
