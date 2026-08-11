@@ -37,10 +37,10 @@ export default function FavoritesDropdown() {
       <Show when={open()}>
         <div class="favorites-menu" role="menu">
           <Show
-            when={favoritesStore.state.items.length > 0}
+            when={favoritesStore.state.favorites.length > 0}
             fallback={<div class="favorites-menu-empty">No favorites yet.</div>}
           >
-            <For each={favoritesStore.state.items}>
+            <For each={favoritesStore.state.favorites}>
               {(fav) => (
                 <button
                   class="favorites-menu-item"

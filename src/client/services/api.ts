@@ -75,16 +75,16 @@ export interface ApiClient {
   recentList(limit?: number): Promise<RecentFile[]>;
   recentAdd(path: string, fileType?: string): Promise<RecentFile[]>;
   settingsGet(): Promise<Settings>;
-  settingsPut(updates: Settings): Promise<Settings>;
+  settingsPut(settings: Settings): Promise<Settings>;
   favoritesList(): Promise<Favorite[]>;
-  favoriteAdd(path: string): Promise<Favorite>;
-  favoriteRemove(id: number): Promise<Favorite[]>;
-  favoriteNames(): Promise<string[]>;
+  favoritesAdd(input: { path: string; name: string; file_type: string }): Promise<Favorite>;
+  favoritesDelete(id: number): Promise<Favorite[]>;
 
   // Low-level helpers, used by the endpoints above and available for
   // mock-friendly callers that need a bespoke request.
   getJSON<T>(path: string): Promise<T>;
   postJSON<T>(path: string, body?: unknown): Promise<T>;
+  putJSON<T>(path: string, body?: unknown): Promise<T>;
 }
 
 // wirePath converts a canonical root-relative logical path ("/plans", "/")
@@ -135,9 +135,18 @@ export function createApi(baseUrl: string): ApiClient {
     });
   }
 
+  async function putJSON<T>(path: string, body?: unknown): Promise<T> {
+    return request<T>(root, path, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
   return {
     getJSON,
     postJSON,
+    putJSON,
 
     health: () => getJSON<HealthResponse>('/api/health'),
 
@@ -193,22 +202,26 @@ export function createApi(baseUrl: string): ApiClient {
 
     settingsGet: () => getJSON<Settings>('/api/settings'),
 
-    settingsPut: (updates) => postJSON<Settings>('/api/settings', updates),
+    settingsPut: (settings) => putJSON<Settings>('/api/settings', settings),
 
     favoritesList: () => getJSON<Favorite[]>('/api/favorites'),
 
-    favoriteAdd: (path) =>
-      postJSON<Favorite>('/api/favorites', { path: appPath(path) }),
+    // Favorites keep the "~/" application path form on the wire (plan.md §3,
+    // §14): the caller supplies an app path and it is passed through untouched
+    // (never run through the query-parameter wirePath helper).
+    favoritesAdd: (input) =>
+      postJSON<Favorite>('/api/favorites', {
+        path: input.path,
+        name: input.name,
+        file_type: input.file_type,
+      }),
 
-    favoriteRemove: (id) =>
+    favoritesDelete: (id) =>
       request<Favorite[]>(root, '/api/favorites', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id }),
       }),
-
-    favoriteNames: async () =>
-      (await getJSON<{ names: string[] }>('/api/favorites/names')).names,
   };
 }
 

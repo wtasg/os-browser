@@ -4,7 +4,14 @@ export type EntryType = 'directory' | 'file' | 'symlink' | 'special';
 export type ViewMode = 'list' | 'tree' | 'directory';
 
 // Top-level page shown in the main content region.
-export type ActivePage = 'filesystem' | 'disks' | 'network' | 'recent' | 'search';
+export type ActivePage =
+  | 'filesystem'
+  | 'disks'
+  | 'network'
+  | 'recent'
+  | 'search'
+  | 'favorites'
+  | 'settings';
 
 // Sort fields/directions (§10), applied on the frontend.
 export type SortField = 'name' | 'size' | 'type' | 'modified';
@@ -123,8 +130,15 @@ export interface Favorite {
   favorited_at: string;
 }
 
-// Settings is a flat key→value object persisted per-key in user_settings.
-export type Settings = Record<string, unknown>;
+// Settings is the typed application settings model (plan.md §12). Values are
+// validated by the server; the client mirrors the backend defaults so the
+// stores always carry a complete model even before /api/settings resolves.
+export type Settings = {
+  show_hidden: boolean;
+  default_view: 'list' | 'tree' | 'directory';
+  default_search_mode: 'filename' | 'text';
+  max_search_results: 50 | 100 | 250 | 500;
+};
 
 export interface EventMessage {
   type:

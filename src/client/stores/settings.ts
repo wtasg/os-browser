@@ -2,7 +2,18 @@ import { createStore } from 'solid-js/store';
 import { api, ApiError } from '../services/api';
 import type { Settings } from '../types';
 
-// Application settings, loaded from /api/settings (§27).
+// Application settings model (plan.md §12). The server owns validation and
+// persistence; this store mirrors the backend defaults so state always carries
+// a complete, typed model even before /api/settings resolves. `set` is a local
+// in-memory toggle (e.g. the Hidden control) that does not persist until
+// `update` sends the model to the server.
+
+export const SETTINGS_DEFAULTS: Settings = {
+  show_hidden: false,
+  default_view: 'list',
+  default_search_mode: 'filename',
+  max_search_results: 100,
+};
 
 export interface SettingsState {
   settings: Settings;
@@ -15,12 +26,12 @@ export interface SettingsStore {
   state: SettingsState;
   load(): Promise<void>;
   update(updates: Settings): Promise<void>;
-  set(key: string, value: unknown): void;
+  set<K extends keyof Settings>(key: K, value: Settings[K]): void;
 }
 
 export function createSettingsStore(client: typeof api = api): SettingsStore {
   const [state, setState] = createStore<SettingsState>({
-    settings: {},
+    settings: { ...SETTINGS_DEFAULTS },
     loaded: false,
     loading: false,
     error: null,
@@ -50,7 +61,7 @@ export function createSettingsStore(client: typeof api = api): SettingsStore {
     }
   }
 
-  function set(key: string, value: unknown): void {
+  function set<K extends keyof Settings>(key: K, value: Settings[K]): void {
     setState('settings', key, value);
   }
 

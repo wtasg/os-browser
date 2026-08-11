@@ -2,9 +2,13 @@ import { Match, Switch, onMount } from 'solid-js';
 import DetailsPanel from './components/DetailsPanel';
 import NavigationBar from './components/NavigationBar';
 import Sidebar from './components/Sidebar';
+import { favoritesStore } from './stores/favorites';
+import { searchStore } from './stores/search';
+import { settingsStore } from './stores/settings';
 import { viewStore } from './stores/view';
 import { initEventWiring } from './stores/events';
 import { events } from './services/websocket';
+import type { Settings } from './types';
 import DisksView from './views/DisksView';
 import FilesView from './views/FilesView';
 import NetworkView from './views/NetworkView';
@@ -17,8 +21,25 @@ import SearchView from './views/SearchView';
 // shell enables the global WebSocket → store wiring (step 27): live events
 // refresh disks/network/filesystem stores and drive the connection indicator.
 
+// applySettings pushes the persisted model onto the stores that consume it
+// (plan.md §12 "loads the settings model during application initialization").
+// show_hidden is read directly from settingsStore by the list/tree/directory
+// and search views (§10), so no extra store holds it.
+function applySettings(s: Settings): void {
+  viewStore.setMode(s.default_view);
+  searchStore.setText(s.default_search_mode === 'text');
+  searchStore.setMaxResults(s.max_search_results);
+}
+
 export default function App() {
-  onMount(() => initEventWiring(events));
+  onMount(() => {
+    initEventWiring(events);
+    // Boot-time data layer (step 03): favorites + settings load in parallel.
+    // First render is not blocked — these settle in the background.
+    void Promise.all([favoritesStore.load(), settingsStore.load()]).then(() =>
+      applySettings(settingsStore.state.settings),
+    );
+  });
 
   const page = () => viewStore.state.page;
 

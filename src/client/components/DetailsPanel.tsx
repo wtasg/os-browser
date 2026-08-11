@@ -25,26 +25,21 @@ export default function DetailsPanel() {
                 <button
                   class="favorite-star"
                   title={
-                    favoritesStore.isFavoritePath(item().path)
+                    favoritesStore.isFavorite(item().path)
                       ? 'Remove from favorites'
                       : 'Add to favorites'
                   }
                   aria-label={
-                    favoritesStore.isFavoritePath(item().path)
+                    favoritesStore.isFavorite(item().path)
                       ? 'Remove from favorites'
                       : 'Add to favorites'
                   }
-                  aria-pressed={favoritesStore.isFavoritePath(item().path)}
+                  aria-pressed={favoritesStore.isFavorite(item().path)}
                   onClick={() => {
-                    const existing = favoritesStore.favoritePath(item().path);
-                    if (existing) {
-                      void favoritesStore.remove(existing.id);
-                    } else {
-                      void favoritesStore.add(item().path);
-                    }
+                    void favoritesStore.toggle(item().path, item().name, item().type);
                   }}
                 >
-                  {favoritesStore.isFavoritePath(item().path) ? '★' : '☆'}
+                  {favoritesStore.isFavorite(item().path) ? '★' : '☆'}
                 </button>
                 <button onClick={detailsStore.closeDetails} title="Close" aria-label="Close details">
                   ×

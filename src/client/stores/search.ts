@@ -14,6 +14,7 @@ export interface SearchState {
   query: string;
   root: string;
   text: boolean;
+  maxResults: number;
   results: SearchResult[];
   running: boolean;
   error: string | null;
@@ -25,6 +26,7 @@ export interface SearchStore {
   setQuery(query: string): void;
   setRoot(root: string): void;
   setText(text: boolean): void;
+  setMaxResults(maxResults: number): void;
   run(): Promise<void>;
   clear(): void;
 }
@@ -34,6 +36,7 @@ export function createSearchStore(client: typeof api = api): SearchStore {
     query: '',
     root: '/',
     text: false,
+    maxResults: SEARCH_MAX_RESULTS,
     results: [],
     running: false,
     error: null,
@@ -58,13 +61,14 @@ export function createSearchStore(client: typeof api = api): SearchStore {
     setState({ running: true, error: null, truncated: false });
     try {
       const fn = text ? client.fsTextSearch : client.fsSearch;
-      const results = await fn({ query, root, maxResults: SEARCH_MAX_RESULTS });
+      const maxResults = state.maxResults;
+      const results = await fn({ query, root, maxResults });
       if (id !== requestId) {
         return;
       }
       setState({
         results,
-        truncated: results.length >= SEARCH_MAX_RESULTS,
+        truncated: results.length >= maxResults,
         running: false,
       });
     } catch (err) {
@@ -80,6 +84,7 @@ export function createSearchStore(client: typeof api = api): SearchStore {
     setQuery: (query) => setState('query', query),
     setRoot: (root) => setState('root', root),
     setText: (text) => setState('text', text),
+    setMaxResults: (maxResults) => setState('maxResults', maxResults),
     run,
     clear: () => {
       requestId += 1;
