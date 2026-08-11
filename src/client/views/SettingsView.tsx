@@ -1,5 +1,5 @@
 import { createEffect, createSignal, For, Show } from 'solid-js';
-import { SETTINGS_DEFAULTS, settingsStore } from '../stores/settings';
+import { applySettingsToStores, SETTINGS_DEFAULTS, settingsStore } from '../stores/settings';
 import { viewStore } from '../stores/view';
 import type { Settings } from '../types';
 
@@ -54,6 +54,10 @@ export default function SettingsView() {
 
   async function save(): Promise<void> {
     await settingsStore.update({ ...pending() });
+    // Re-apply the persisted values to the live stores immediately (step 07
+    // task 4) — a saved default view / search mode takes effect right away,
+    // not only after a reload.
+    applySettingsToStores(settingsStore.state.settings);
     setDirty(false);
     setSaved(true);
     setPending({ ...settingsStore.state.settings });
@@ -171,7 +175,13 @@ export default function SettingsView() {
       </Show>
 
       <div class="settings-actions">
-        <button class="settings-save" onClick={() => void save()} disabled={!dirty() || s().loading}>
+        <button
+          class="settings-save"
+          onClick={() => void save()}
+          disabled={!dirty() || s().loading}
+          title="Save settings"
+          aria-label="Save settings"
+        >
           Save
         </button>
         <Show when={s().loading}>

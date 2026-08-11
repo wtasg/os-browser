@@ -1,5 +1,7 @@
 import { createStore } from 'solid-js/store';
 import { api, ApiError } from '../services/api';
+import { searchStore } from './search';
+import { viewStore } from './view';
 import type { Settings } from '../types';
 
 // Application settings model (plan.md §12). The server owns validation and
@@ -14,6 +16,18 @@ export const SETTINGS_DEFAULTS: Settings = {
   default_search_mode: 'filename',
   max_search_results: 100,
 };
+
+// applySettingsToStores pushes the persisted model onto the live stores that
+// consume it (plan.md §12, step 07 task 4): default view mode, default search
+// mode, and the search result cap. It runs on boot and again after a Settings
+// save so saved defaults take effect immediately, not only after reload.
+// show_hidden is intentionally omitted — the list/tree/directory and search
+// views read it directly from settingsStore (§10), so it is already live.
+export function applySettingsToStores(s: Settings): void {
+  viewStore.setMode(s.default_view);
+  searchStore.setText(s.default_search_mode === 'text');
+  searchStore.setMaxResults(s.max_search_results);
+}
 
 export interface SettingsState {
   settings: Settings;
