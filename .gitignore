@@ -15,6 +15,16 @@ coverage/
 *.test
 *.out
 bin/
+server-e2e
+pids.json
+
+# Playwright E2E isolation data & test artifacts (plan.md §23, §44)
+**/test_data/
+**/.artifacts/
+**/test-results/
+**/playwright-report/
+**/blob-report/
+.playwright/
 
 # IDEs & Editors
 .vscode/
@@ -25,4 +35,3 @@ bin/
 # OS metadata files
 .DS_Store
 Thumbs.db
-

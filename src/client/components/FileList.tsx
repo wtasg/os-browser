@@ -146,6 +146,7 @@ export default function FileList() {
           return (
             <div
               class={item.path === filesystemStore.state.selectedPath ? 'file-row selected' : 'file-row'}
+              data-testid={`file-row-${item.name}`}
               role="row"
               tabindex="-1"
               onClick={() => select(item)}

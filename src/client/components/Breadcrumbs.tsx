@@ -12,7 +12,7 @@ export default function Breadcrumbs() {
   };
 
   return (
-    <nav class="breadcrumbs" aria-label="Breadcrumbs">
+    <nav class="breadcrumbs" aria-label="Breadcrumbs" data-testid="breadcrumbs">
       <button
         class={navigationStore.state.path === '/' ? 'crumb active' : 'crumb'}
         onClick={() => navigationStore.openPath('/')}

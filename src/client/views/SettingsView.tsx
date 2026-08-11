@@ -80,6 +80,7 @@ export default function SettingsView() {
           {(item) => (
             <button
               id={`settings-tab-${item.id}`}
+              data-testid={`settings-tab-${item.id}`}
               role="tab"
               aria-selected={tab() === item.id}
               aria-controls={`settings-panel-${item.id}`}
@@ -102,6 +103,7 @@ export default function SettingsView() {
           <label class="settings-row">
             <input
               type="checkbox"
+              data-testid="settings-show-hidden"
               checked={pending().show_hidden}
               onChange={(e) => patch('show_hidden', e.currentTarget.checked)}
             />
@@ -177,6 +179,7 @@ export default function SettingsView() {
       <div class="settings-actions">
         <button
           class="settings-save"
+          data-testid="settings-save"
           onClick={() => void save()}
           disabled={!dirty() || s().loading}
           title="Save settings"

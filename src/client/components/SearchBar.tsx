@@ -52,6 +52,7 @@ export default function SearchBar() {
         <button
           type="button"
           class="search-mode-toggle"
+          data-testid="search-mode-toggle"
           onClick={() => setOpen((o) => !o)}
           aria-haspopup="listbox"
           aria-expanded={open()}
@@ -65,6 +66,7 @@ export default function SearchBar() {
             <button
               type="button"
               role="option"
+              data-testid="search-mode-filename"
               aria-selected={!text()}
               class={!text() ? 'search-tool active' : 'search-tool'}
               onClick={() => selectMode(false)}
@@ -74,6 +76,7 @@ export default function SearchBar() {
             <button
               type="button"
               role="option"
+              data-testid="search-mode-text"
               aria-selected={text()}
               class={text() ? 'search-tool active' : 'search-tool'}
               onClick={() => selectMode(true)}

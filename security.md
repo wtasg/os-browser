@@ -158,13 +158,15 @@ or execute operations exist on either the API or the client.
   `nosniff`, content types, and structured errors; `src/server/websocket`
   covers origin allowlisting. Run with `go test ./...` and `go vet ./...`.
 - **Frontend build gate.** `npm run build` (tsc + vite) must pass cleanly.
-- **Playwright E2E isolation (planned).** The planned E2E suite (step 10)
-  runs the backend with `FILESYSTEM_ROOT` pointing at a project-local
-  `tests/e2e/test_data/` tree (git-ignored), never the real home directory.
-  All test-created DB records/fixtures use `test_`/`test_e2e_` prefixes.
-  Tests must never perform destructive actions. *Note: the E2E suite is
-  currently deferred by project decision; the Go regression tests above are
-  the active gate.*
+- **Playwright E2E isolation (implemented, step 10).** The suite
+  (`tests/e2e/`, `npm run test:e2e`) starts the backend with `FILESYSTEM_ROOT`
+  pointing at a project-local, git-ignored `tests/e2e/test_data/` tree — never
+  the real home directory — plus a Vite dev server, and tears both down after
+  the run (global-setup/teardown). The tree and all fixture tokens use
+  `test_e2e_` prefixes; specs never perform destructive actions. The
+  diagnostics fixture captures `console`/`pageerror` and fails tests on
+  unexpected errors; the deliberately-404 missing-favorite existence check
+  (§19) is allowlisted as expected.
 - **Read-only regression.** Any test must assert that no mutation endpoints
   exist and that traversal attempts are rejected.
 

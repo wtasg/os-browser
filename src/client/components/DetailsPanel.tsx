@@ -18,7 +18,7 @@ export default function DetailsPanel() {
     <Show when={detailsStore.state.open} fallback={null}>
       <Show when={detailsStore.state.item}>
         {(item) => (
-          <aside class="details-panel" aria-label="Details">
+          <aside class="details-panel" aria-label="Details" data-testid="details-panel">
             <div class="details-header">
               <strong>Details</strong>
               <span class="details-header-actions">

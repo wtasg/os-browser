@@ -71,6 +71,7 @@ function FavoriteRow(props: { fav: Favorite }) {
     <div class="favorite-row-wrap">
       <button
         class={status.missing() ? 'favorite-row missing' : 'favorite-row'}
+        data-testid={`favorite-${props.fav.name}`}
         onClick={open}
         title={status.missing() ? `${props.fav.name} (missing)` : props.fav.name}
         aria-label={status.missing() ? `${props.fav.name} (missing)` : `Open ${props.fav.name}`}

@@ -103,7 +103,12 @@ export default function SearchView() {
           <div class="search-text-results" role="list" aria-label="Text search results">
             <For each={visibleResults()}>
               {(r) => (
-                <button class="search-text-row" role="listitem" onClick={() => openFile(r)}>
+                <button
+                  class="search-text-row"
+                  data-testid={`search-text-result-${r.name}`}
+                  role="listitem"
+                  onClick={() => openFile(r)}
+                >
                   <span class="search-line-ref">
                     {r.path}:{r.line}
                   </span>
@@ -125,6 +130,7 @@ export default function SearchView() {
               {(r) => (
                 <div
                   class="search-file-row"
+                  data-testid={`search-result-${r.name}`}
                   role="row"
                   tabindex="0"
                   onClick={() => clicks.schedule(() => selectResult(r))}
