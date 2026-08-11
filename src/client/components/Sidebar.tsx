@@ -165,7 +165,7 @@ export default function Sidebar() {
             title="Disks"
             aria-label="Disks"
           >
-            <span class="nav-icon">▤</span>
+            <span class="nav-icon">💾</span>
             <span class="nav-label">Disks</span>
           </button>
           <button
@@ -174,7 +174,7 @@ export default function Sidebar() {
             title="Network"
             aria-label="Network"
           >
-            <span class="nav-icon">⌁</span>
+            <span class="nav-icon">🖧</span>
             <span class="nav-label">Network</span>
           </button>
         </section>
