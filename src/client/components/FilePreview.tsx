@@ -16,13 +16,19 @@ export default function FilePreview() {
   const path = () => previewStore.state.path;
 
   return (
-    <div class="file-preview">
+    <div class="file-preview" data-testid="file-viewer">
       <div class="preview-header">
-        <strong class="preview-filename">{path() ? basename(path()!) : ''}</strong>
-        <span class="preview-mode">{previewStore.state.mode}</span>
-        <button onClick={previewStore.close} aria-label="Close preview">
+        <button
+          class="preview-close-btn"
+          data-testid="file-viewer-close"
+          onClick={previewStore.close}
+          aria-label="Close preview"
+          title="Close preview"
+        >
           ×
         </button>
+        <strong class="preview-filename">{path() ? basename(path()!) : ''}</strong>
+        <span class="preview-mode">{previewStore.state.mode}</span>
       </div>
 
       <Show when={previewStore.state.loading}>
