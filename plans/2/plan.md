@@ -20,49 +20,6 @@ The existing architecture, technology stack, API conventions, database, read-onl
 
 ---
 
-## 0. Spec Rating & Architectural Audit
-
-### Overall Spec Rating: 8.8 / 10
-
-The specification provides exceptional clarity regarding feature requirements, UI interaction models, safety constraints, and end-to-end testing expectations. However, the initial draft contained generic assumptions about backend routing, migration directory paths, endpoint URIs, and SolidJS state lifecycle. This updated specification grounds all requirements directly in the codebase established during Plan 1 execution (`plans/1/`).
-
-### Ratings Breakdown
-
-| Dimension | Score | Assessment & Analysis |
-| :--- | :---: | :--- |
-| **Requirements & UX Scope** | **9.5/10** | Clear, unambiguous feature requirements across Favorites, Global Search, Markdown viewing, Sidebar, Top Bar, Hidden files, and Settings. |
-| **Read-Only Safety & Constraints** | **10.0/10** | Strict boundary enforcement (`/home/$USER` home root isolation, read-only filesystem guarantee, zero filesystem mutation endpoints). |
-| **Codebase Alignment & Technical Accuracy** | **6.2/10 → 9.8/10** | *Initially flawed*: Assumed Chi/Gin router, root `/migrations` folder, `/api/search` paths, and generic React/Vue lifecycle. *Updated*: Fully aligned with Go standard library `http.ServeMux` (Go 1.22+), embedded `src/server/database/migrations/*.sql` via `//go:embed`, existing `user_settings` table, `database.Store` interface, and SolidJS signals/effects. |
-| **Testability & Verification Spec** | **9.5/10** | Mandates Playwright E2E suite with deterministic fixture isolation (`FILESYSTEM_ROOT`), explicit selector strategy (`data-testid`), and flakiness prevention rules. |
-
-### Critical Architectural Audit Findings & Fixes Incorporated
-
-1. **Embedded Database Migrations Location**:
-   - *Inaccuracy*: Generic SQL migration runner or root `migrations/` directory.
-   - *Reality*: Migrations live in `src/server/database/migrations/*.sql` and are compiled into the binary via `//go:embed migrations/*.sql` in `src/server/database/database.go`. The root `migrations/` directory is unused. Migration `0002_favorites.sql` must be placed in `src/server/database/migrations/`.
-
-2. **Backend HTTP Routing & Service Contracts**:
-   - *Inaccuracy*: `GET /api/search` and `GET /api/text-search`.
-   - *Reality*: Existing search endpoints in `src/server/api/server.go` are `GET /api/filesystem/search` and `GET /api/filesystem/text-search`. Favorites will follow standard `mux.HandleFunc("GET /api/favorites", s.handleFavoritesList)` routes on Go standard library `http.ServeMux`.
-
-3. **Database Store Abstraction**:
-   - *Inaccuracy*: Isolated `FavoritesStore` package.
-   - *Reality*: The backend uses a unified `database.Store` interface in `src/server/database/database.go` implemented by `PostgresStore`. New store operations (`AddFavorite`, `RemoveFavorite`, `ListFavorites`, `IsFavorite`) will extend `database.Store`.
-
-4. **Markdown Viewer Reactive Bug Root Cause**:
-   - *Inaccuracy*: Generic lifecycle or unmounted state assumption.
-   - *Reality*: In `src/client/components/preview/MarkdownViewer.tsx`, `renderedRef` is assigned to a `<div>` element inside `<Show when={mode() === 'rendered'}>`. Switching mode unmounts the `<div ref={renderedRef}>`. Toggling back to `'rendered'` remounts a new `<div>`, updating `renderedRef`. But `createEffect(() => { if (renderedRef) renderedRef.innerHTML = renderMarkdown(props.content); })` only tracks `props.content`, so `mode()` toggles do not re-trigger the effect, leaving the new element empty. Fix requires tracking `mode()` or using SolidJS `innerHTML={renderMarkdown(props.content)}` binding directly.
-
-5. **File Viewer Close Button Positioning**:
-   - *Inaccuracy*: Generic header description.
-   - *Reality*: `src/client/components/FilePreview.tsx` renders `<div class="preview-header">`. The close button `<button onClick={previewStore.close}>×</button>` is currently the *last* child. It must be moved to the *first* child position before `<strong class="preview-filename">`.
-
-6. **Settings Persistence Infrastructure**:
-   - *Inaccuracy*: Creating a new settings database architecture.
-   - *Reality*: `user_settings` table (`key TEXT PRIMARY KEY, value JSONB`) and `GET /api/settings` / `PUT /api/settings` endpoints are *already implemented* in `src/server/database/migrations/0001_init.sql` and `src/server/api/settings.go`. Extension requires adding UI controls in `src/client/views/SettingsView.tsx` and mapping settings keys (e.g. `show_hidden`, `default_view`).
-
----
-
 ## 1. Existing Architecture & Codebase Map
 
 The application consists of a Go backend and a SolidJS frontend:
@@ -198,15 +155,22 @@ A favorite record contains:
 
 ```sql
 CREATE TABLE IF NOT EXISTS favorites (
-    id          BIGSERIAL PRIMARY KEY,
-    path        TEXT NOT NULL UNIQUE,
-    name        TEXT NOT NULL,
-    file_type   TEXT NOT NULL DEFAULT '',
+    id           BIGSERIAL PRIMARY KEY,
+    path         TEXT NOT NULL UNIQUE,
+    name         TEXT NOT NULL,
+    file_type    TEXT NOT NULL DEFAULT '',
     favorited_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ```
 
-`path` must be the canonical root-relative path (e.g. `projects/os-browser` or `README.md`).
+`path` uses the following Linux-oriented application representation:
+
+- A path under the current user's home directory is stored using `~/`.
+  - `/home/user/README.md` → `~/README.md`
+  - `/home/user/projects/os-browser` → `~/projects/os-browser`
+- A path outside the current user's home directory is stored as its full absolute filesystem path.
+
+Do not resolve or follow symlinks when storing a favorite. If the user favorites `/home/user/link`, store `~/link`; do not replace it with the symlink target.
 
 Do not duplicate file contents. Do not store filesystem metadata that can become stale. The filesystem remains the source of truth for stat/preview.
 
@@ -237,12 +201,14 @@ DELETE /api/favorites
 Endpoints behavior:
 
 - `GET /api/favorites`: Returns JSON array of all favorites sorted by `favorited_at DESC`.
-- `POST /api/favorites`: Accepts `{ "path": "string", "name": "string", "file_type": "string" }`. Validates path using `filesystem.PathResolver` to prevent out-of-root paths. Returns added favorite.
-- `DELETE /api/favorites`: Accepts query parameter `?path=...` or `?id=...`. Removes favorite record.
+- `POST /api/favorites`: Accepts `{ "path": "string", "name": "string", "file_type": "string" }` in the request body. Validates the path using the existing filesystem path/security rules. Returns the added favorite.
+- `DELETE /api/favorites`: Accepts `{ "id": number }` in the request body. Removes the favorite by its database ID. Do not use the path for deletion.
 
 Path Wire Format:
 
-- All paths are converted via `wirePath` in `src/client/services/api.ts` (leading slash stripped, root is `""`).
+- Paths under the current user's home are represented using `~/...`.
+- Paths outside the home directory use their full absolute path.
+- Do not use query parameters for Favorite filesystem paths.
 
 ---
 
@@ -273,9 +239,11 @@ Behavior:
 
 ---
 
-### Favorite Directories
+### Favorite Directories and Symlinks
 
 Directories can be favorited exactly like files.
+
+If the selected filesystem entry is a symlink, favorite the superficial/link path itself. Do not follow the symlink or replace the stored path with its target.
 
 Opening a favorite directory navigates directly to that directory in `FilesView.tsx`.
 
@@ -305,8 +273,10 @@ Top Bar Concept:
 
 Global search uses the existing Go backend search handlers in `src/server/api/filesystem.go`:
 
-- `GET /api/filesystem/search?query=...&root=...&max_results=...&show_hidden=...` (Filename search)
-- `GET /api/filesystem/text-search?query=...&root=...&max_results=...&show_hidden=...` (Grep text content search)
+- `POST /api/filesystem/search` with `{ "query": "...", "root": "...", "max_results": 100 }` in the request body (Filename search)
+- `POST /api/filesystem/text-search` with `{ "query": "...", "root": "...", "max_results": 100 }` in the request body (Grep text content search)
+
+Do not put filesystem paths in query parameters. Path-bearing filesystem requests use JSON request bodies.
 
 UI Control in `SearchBar.tsx`:
 
@@ -476,16 +446,16 @@ The Close button must be repositioned to the **immediate left of the filename** 
 
 ---
 
-## 7. Sidebar Redesign — Section 1: Recents / Default Locations
+## 7. Sidebar Redesign — Section 1: User Locations
 
 Redesign `src/client/components/Sidebar.tsx` into **three flex sections**.
 
-### Section 1: Recents & Default Locations
+### Section 1: User Locations
 
 Contains:
 
 1. **Recent Files**: Recent files list / link.
-2. **Default System Locations**:
+2. **User Locations**:
    - Home (`~`)
    - Documents (`~/Documents`)
    - Downloads (`~/Downloads`)
@@ -536,120 +506,264 @@ Add a **Hidden** toggle button to the top navigation bar (`src/client/components
 
 ### Placement in Top Bar
 
-Positioned immediately **before** the View Selector (`List`, `Tree`, `Directory`):
+Position it immediately before the View Selector:
 
 ```text
-[Back] [Forward] [Breadcrumbs...] [Search...] [Hidden] [List] [Tree] [Directory] [⚙] [Live]
+[Back] [Forward] [Breadcrumbs] [Search] [Hidden] [List] [Tree] [Directory] [Settings] [Live]
 ```
 
 ### Behavior & Semantics
 
 Linux hidden files are files/directories whose basename begins with `.`:
 
-- `.git`, `.gitignore`, `.config`, `.bashrc`
+- `.git`
+- `.gitignore`
+- `.config`
+- `.bashrc`
 
-When Hidden is OFF (default):
+The Hidden toggle is a **client-side view directive only**.
 
-- Hidden files/directories are omitted from directory listings and searches.
+The server always works with the complete available filesystem data according to its existing filesystem/security rules.
+
+When Hidden is OFF:
+
+- The server still sends hidden files/directories.
+- The client does not render hidden files/directories in directory listings.
+- The client does not render hidden search results.
 
 When Hidden is ON:
 
-- Hidden files/directories appear normally.
+- Hidden files/directories are rendered normally.
 
-### Backend & Frontend Support
+Search always searches hidden files too. The Hidden toggle only controls whether hidden search results are displayed.
 
-1. **Go Backend**: Update `ListOptions` in `src/server/filesystem/filesystem.go` and handlers in `src/server/api/filesystem.go` to accept query param `show_hidden=true|false`.
-2. **Frontend Store**: Add `showHidden: boolean` to `settingsStore` (`src/client/stores/settings.ts`) and propagate to API requests (`fsList`, `fsSearch`, `fsTextSearch`).
-3. Git detection must remain functional regardless of whether `.git` is hidden.
+The Hidden toggle is therefore a presentation preference, not a server-side filtering or security mechanism.
 
----
+### Backend
+
+Do not add `ShowHidden` filtering to `ListOptions`.
+
+Do not add `show_hidden` filtering parameters to filesystem list/search APIs.
+
+The server sends hidden entries and search results normally.
+
+### Frontend
+
+Maintain `showHidden` in the client settings/view state and filter the data before rendering:
+
+- List view
+- Tree view
+- Directory view
+- Search results
+
+Git detection must remain functional regardless of whether `.git` is visually hidden.
 
 ## 11. Settings View
 
-Add a Settings button (`⚙`) to `NavigationBar.tsx` positioned **after ViewSelector**.
+Add a Settings button to `NavigationBar.tsx` positioned after the View Selector.
 
-Clicking the gear navigates main region to `SettingsView.tsx` (`page = 'settings'`).
+Clicking Settings navigates the main content region to `SettingsView.tsx` (`page = 'settings'`).
 
-### Tabbed Architecture (`src/client/views/SettingsView.tsx`)
+### Tabbed Architecture
 
-Tabs:
+Initial tabs:
 
-1. **View Settings**:
-   - Show hidden files by default (`toggle`)
-   - Default directory view mode (`list` / `tree` / `directory`)
-2. **Search Settings**:
-   - Default search mode (`filename` / `text`)
-   - Maximum search results (`50`, `100`, `250`, `500`)
+1. **View**
+2. **Search**
 
-Extensible layout allows adding future setting tabs without structural changes.
+The architecture must allow additional settings tabs to be added later.
+
+### View Settings
+
+Initial settings:
+
+```text
+show_hidden: boolean
+default_view: "list" | "tree" | "directory"
+```
+
+### Search Settings
+
+Initial settings:
+
+```text
+default_search_mode: "filename" | "text"
+max_search_results: 50 | 100 | 250 | 500
+```
+
+Only expose settings backed by actual application behavior.
 
 ---
 
-## 12. Settings Persistence
+## 12. Settings Model & API
 
-Settings are application state persisted in PostgreSQL table `user_settings`.
+Settings are application state stored in PostgreSQL in the existing `user_settings` table.
 
-Backend endpoints in `src/server/api/settings.go` (`GET /api/settings`, `PUT /api/settings`) handle reading and merging settings.
+The existing database model is:
 
-The frontend loads settings during initialization (`settingsStore.load()`) and applies defaults if empty.
+```sql
+user_settings (
+    key   TEXT PRIMARY KEY,
+    value JSONB NOT NULL
+)
+```
 
----
+Define an explicit application settings model.
+
+Go:
+
+```go
+type Settings struct {
+    ShowHidden        bool   `json:"show_hidden"`
+    DefaultView       string `json:"default_view"`
+    DefaultSearchMode string `json:"default_search_mode"`
+    MaxSearchResults  int    `json:"max_search_results"`
+}
+```
+
+TypeScript:
+
+```ts
+type Settings = {
+  show_hidden: boolean;
+  default_view: 'list' | 'tree' | 'directory';
+  default_search_mode: 'filename' | 'text';
+  max_search_results: 50 | 100 | 250 | 500;
+};
+```
+
+The database stores individual settings as key/value records in `user_settings`, while the API and application expose them as one typed settings model.
+
+Recommended persisted rows are:
+
+```text
+key                  value
+-------------------- ----------------------------
+show_hidden           false
+default_view          "list"
+default_search_mode   "filename"
+max_search_results    100
+```
+
+Each key is unique. The JSONB value contains the value for that setting. The database layer is responsible for reading/writing these rows; the API layer is responsible for validating the typed settings model; the frontend settings store is responsible for reactive application state.
+
+Default values must be defined centrally and used whenever a setting has not yet been persisted.
+
+### Settings API
+
+```text
+GET /api/settings
+```
+
+Returns the complete settings model:
+
+```json
+{
+  "show_hidden": false,
+  "default_view": "list",
+  "default_search_mode": "filename",
+  "max_search_results": 100
+}
+```
+
+Update settings:
+
+```text
+PUT /api/settings
+```
+
+Request body:
+
+```json
+{
+  "show_hidden": true,
+  "default_view": "tree",
+  "default_search_mode": "filename",
+  "max_search_results": 250
+}
+```
+
+The server validates supported keys and values before persistence.
+
+The frontend loads the settings model during application initialization and applies it to the relevant stores.
 
 ## 13. Top Content Bar Layout
 
-Exact component layout order for `src/client/components/NavigationBar.tsx`:
+The exact logical order is:
 
 ```text
-1. Back Button           (data-testid="nav-back")
-2. Forward Button        (data-testid="nav-forward")
-3. Breadcrumbs           (<Breadcrumbs />)
-4. Global Search         (<SearchBar /> with data-testid="global-search")
-5. Hidden Toggle         (button with data-testid="hidden-toggle")
-6. ViewSelector          (List / Tree / Directory buttons)
-7. Settings Button       (⚙ button with data-testid="settings-button")
-8. ConnectionIndicator   (Live indicator with data-testid="live-indicator")
+Back | Forward | Breadcrumbs | Search | Hidden | List | Tree | Directory | Settings | Live
 ```
 
-Visual Layout:
+Visual controls should remain compact.
+
+Use Unicode symbols for the view and Settings controls where practical:
 
 ```text
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ ←  →  /home/user/projects     [ Search... ]  Hidden  List Tree Dir  ⚙  Live │
-└─────────────────────────────────────────────────────────────────────────────┘
+←  →  Breadcrumbs  [ Search... ]  Hidden  ☷  ☷  ▦  ⚙  ●
 ```
 
----
+The three view controls represent:
 
-## 14. Live Control
+- List
+- Tree
+- Directory
 
-Preserve the existing WebSocket live event connection indicator in `src/client/components/ConnectionIndicator.tsx`. Positioned as the rightmost item in `NavigationBar.tsx`.
+The Settings control uses a gear (`⚙`).
 
----
+The Live indicator is a single Unicode character:
 
-## 15. Responsive Top Bar
+- Green dot = connected/live
+- Red dot = disconnected/not live
 
-Use flexible CSS flexbox layout (`flex: 1` for breadcrumbs, fixed widths for buttons/toggles, min/max width for search input) to prevent clipping on Ubuntu desktop screen resolutions.
+All icon-only controls and the Live indicator must have descriptive `title` and `aria-label` text so hovering/focusing the control explains what the control represents.
 
----
+### Layout Behavior
 
-## 16. API Changes & Wire Protocol
+Search should be allowed to shrink to accommodate breadcrumbs.
 
-Summary of REST Endpoints in Go Backend:
+Breadcrumbs and Search should use the available flexible space. Fixed navigation/action controls should retain usable dimensions.
+
+Do not allow the top bar to clip or overflow under normal Ubuntu desktop widths.
+
+## 14. API Changes & Wire Protocol
+
+Summary of REST endpoints:
 
 | Method | Endpoint | Query / Body | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/favorites` | None | List all saved favorites |
-| `POST` | `/api/favorites` | `{ path, name, file_type }` | Add new favorite item |
-| `DELETE` | `/api/favorites` | `?path=...` | Remove favorite item |
-| `GET` | `/api/filesystem/list` | `?path=...&show_hidden=...` | List directory contents |
-| `GET` | `/api/filesystem/search` | `?query=...&root=...&show_hidden=...` | Global filename search |
-| `GET` | `/api/filesystem/text-search` | `?query=...&root=...&show_hidden=...` | Global text grep search |
-| `GET` | `/api/settings` | None | Fetch all user settings |
-| `PUT` | `/api/settings` | `{ "key": value }` | Update user settings |
+| `POST` | `/api/favorites` | `{ path, name, file_type }` body | Add a favorite |
+| `DELETE` | `/api/favorites` | `{ id }` body | Remove favorite by database ID |
+| `POST` | `/api/filesystem/list` | `{ path, page, page_size }` body | List directory contents; server sends hidden entries too |
+| `POST` | `/api/filesystem/search` | `{ query, root, max_results }` body | Search including hidden files |
+| `POST` | `/api/filesystem/text-search` | `{ query, root, max_results }` body | Text search including hidden files |
+| `GET` | `/api/settings` | None | Fetch complete settings model |
+| `PUT` | `/api/settings` | Complete settings object | Validate and persist settings |
 
----
+Do not introduce query parameters for Favorite paths.
 
-## 17. Backend Abstractions & Database Store Extension
+The Hidden toggle is not transmitted to the filesystem server as a filtering directive.
+
+### Path Representation
+
+Use one consistent path conversion model throughout the application:
+
+```text
+OS filesystem path:
+    /home/user/projects/os-browser
+
+Application path:
+    ~/projects/os-browser
+```
+
+For paths outside the user's home directory, preserve the full absolute filesystem path.
+
+The server must convert between application paths and filesystem paths at the boundary. Database records and API payloads use the application representation.
+
+Do not use query parameters for filesystem paths. JSON request bodies are used for path-bearing POST/DELETE operations.
+
+## 15. Backend Abstractions & Database Store Extension
 
 Extend `database.Store` interface in `src/server/database/database.go`:
 
@@ -662,7 +776,7 @@ type Store interface {
 
     // Favorites Extensions
     AddFavorite(ctx context.Context, path, name, fileType string) (*Favorite, error)
-    RemoveFavorite(ctx context.Context, path string) error
+    RemoveFavorite(ctx context.Context, id int64) error
     ListFavorites(ctx context.Context) ([]Favorite, error)
     IsFavorite(ctx context.Context, path string) (bool, error)
 
@@ -679,7 +793,7 @@ Implement methods on `PostgresStore` in `src/server/database/database.go`.
 
 ---
 
-## 18. Database Migration (0002_favorites.sql)
+## 16. Database Migration (0002_favorites.sql)
 
 Create file `src/server/database/migrations/0002_favorites.sql`:
 
@@ -698,7 +812,7 @@ Because `database.go` embeds `migrations/*.sql`, this migration executes automat
 
 ---
 
-## 19. Favorite State Performance
+## 17. Favorite State Performance
 
 Avoid individual database queries per file listing item.
 
@@ -706,7 +820,7 @@ The frontend loads all favorites once during initialization into a `Set` in `fav
 
 ---
 
-## 20. Recent + Favorites Interaction
+## 18. Recent + Favorites Interaction
 
 - Opening a favorite file adds/updates a record in `RecentFiles`.
 - Deleting a favorite does NOT delete it from `RecentFiles`.
@@ -714,13 +828,81 @@ The frontend loads all favorites once during initialization into a `Set` in `fav
 
 ---
 
-## 21. Missing Favorites
+## 19. Missing Favorites
 
 If a favorite item's path no longer exists on disk, `fsStat` returns not found. The UI renders the favorite item with a "Missing" visual state tag in sidebar and favorites view. Clicking it surfaces a clear error. The database record is preserved.
 
 ---
 
-## 22. Playwright Test Suite — REQUIRED
+## 20. Security Documentation — `security.md`
+
+Create a project-root `security.md` file documenting the security model of `os-browser`.
+
+The document must be maintained as part of the project and expanded as security-sensitive features are added.
+
+At minimum include:
+
+1. **Path Security**
+   - Filesystem root boundaries.
+   - Canonicalization and path validation.
+   - Path traversal prevention.
+   - Absolute vs `~/` application paths.
+   - Handling of invalid paths.
+
+2. **Symlink Security**
+   - Difference between a superficial symlink path and its target.
+   - Favorites store the superficial link path.
+   - Favorite creation does not follow or resolve the symlink target.
+   - The favorite record must never be rewritten to the target path.
+   - Document the existing filesystem access policy for symlinks.
+
+3. **File Security**
+   - Read-only filesystem behavior.
+   - File-read limits.
+   - Supported file preview types.
+   - Handling of unreadable files.
+   - No file mutation APIs.
+
+4. **API Security**
+   - Request validation.
+   - Path validation.
+   - Database input validation.
+   - REST and WebSocket boundaries.
+   - CORS considerations.
+
+5. **Search Security**
+   - Search remains inside the allowed filesystem boundary.
+   - Hidden files are searchable even when hidden display is disabled.
+   - Hidden display is a client-side presentation rule, not a security boundary.
+
+6. **Database Security**
+   - PostgreSQL credentials are environment-based.
+   - No filesystem contents are duplicated into PostgreSQL.
+   - Application state and settings only.
+
+7. **Browser / Frontend Security**
+   - Markdown rendering.
+   - HTML injection/XSS considerations.
+   - PDF and image preview behavior.
+   - Safe handling of SVG.
+
+8. **Testing & Security Regression**
+   - Playwright isolation.
+   - Test filesystem isolation.
+   - Test database isolation/naming.
+   - Path traversal tests.
+   - Read-only regression tests.
+
+9. **Security Bypasses / Threat Model**
+   - Identify important attempted bypasses.
+   - Explain the server-side controls that prevent them.
+   - Document which controls are client-side presentation controls and therefore are not security boundaries.
+
+The coding agent must update `security.md` when an implementation decision in this feature extension materially changes the security model.
+
+---
+
+## 21. Playwright Test Suite — REQUIRED
 
 A **Playwright end-to-end testing suite is mandatory**.
 
@@ -730,7 +912,7 @@ All E2E tests must execute against a running server environment.
 
 ---
 
-## 23. Playwright Setup & Configuration
+## 22. Playwright Setup & Configuration
 
 Add script to `package.json`:
 
@@ -744,14 +926,14 @@ Target browser: Chromium.
 
 ---
 
-## 24. Playwright Test Isolation & Fixture Strategy
+## 23. Playwright Test Isolation & Fixture Strategy
 
-Create safe test root directory under `/tmp/os-browser-e2e/` during test suite setup.
+Create a project-local test root directory for Playwright during test suite setup. Keep Playwright fixture/generated data inside the project rather than `/tmp`.
 
 Backend accepts `FILESYSTEM_ROOT` environment variable override:
 
 ```text
-/tmp/os-browser-e2e/
+tests/e2e/test_data/
 ├── Documents/
 ├── Downloads/
 ├── Pictures/
@@ -767,11 +949,17 @@ Backend accepts `FILESYSTEM_ROOT` environment variable override:
 └── .hidden-directory/
 ```
 
+Use `test_` or `test_e2e_` prefixes for all test-created database records, fixture files, directories, and other test-owned resources.
+
+The project-local Playwright fixture/generated-data directory must be added to `.gitignore`.
+
+Any database record or filesystem artifact created by E2E tests must use a `test_` or `test_e2e_` prefix so test-owned state is immediately identifiable.
+
 Tests must NEVER perform destructive actions or depend on real home directory files.
 
 ---
 
-## 25. Required Playwright Tests — Core & Favorites
+## 24. Required Playwright Tests — Core & Favorites
 
 Write E2E test files in `tests/e2e/`:
 
@@ -786,7 +974,7 @@ Write E2E test files in `tests/e2e/`:
 
 ---
 
-## 26. Global Search Tests
+## 25. Global Search Tests
 
 `search.spec.ts`:
 
@@ -798,7 +986,7 @@ Write E2E test files in `tests/e2e/`:
 
 ---
 
-## 27. Hidden Files Tests
+## 26. Hidden Files Tests
 
 `hidden_files.spec.ts`:
 
@@ -808,20 +996,20 @@ Write E2E test files in `tests/e2e/`:
 
 ---
 
-## 28. Markdown Tests
+## 27. Markdown Tests
 
 `markdown.spec.ts`:
 
 - Double-click `README.md` -> opens Markdown preview.
 - Default view is Rendered (heading formatted as HTML `<h2>`).
-- Click `Raw` -> source markdown text displays.
-- Click `Rendered` again -> **Rendered view displays heading correctly (verifies bug fix)**.
-- Click `Split` -> Left pane displays raw markdown, Right pane displays rendered HTML.
+- Click `Raw` -> source markdown text displays in `markdown-raw-content`.
+- Click `Rendered` again -> **Rendered view displays heading correctly (verifies bug fix)** in `markdown-rendered-content`.
+- Click `Split` -> Left pane displays raw markdown in `markdown-split-raw-content`, Right pane displays rendered HTML in `markdown-split-rendered-content`.
 - Repeated mode switching does not cause blank render or console errors.
 
 ---
 
-## 29. File Viewer Tests
+## 28. File Viewer Tests
 
 `viewer.spec.ts`:
 
@@ -831,7 +1019,7 @@ Write E2E test files in `tests/e2e/`:
 
 ---
 
-## 30. Settings Tests
+## 29. Settings Tests
 
 `settings.spec.ts`:
 
@@ -841,7 +1029,7 @@ Write E2E test files in `tests/e2e/`:
 
 ---
 
-## 31. Top Bar Tests
+## 30. Top Bar Tests
 
 `topbar.spec.ts`:
 
@@ -849,7 +1037,7 @@ Write E2E test files in `tests/e2e/`:
 
 ---
 
-## 32. Test Selectors (`data-testid`)
+## 31. Test Selectors (`data-testid`)
 
 Add stable test IDs to key components:
 
@@ -872,10 +1060,34 @@ data-testid="live-indicator"
 
 data-testid="file-viewer"
 data-testid="file-viewer-close"
-data-testid="markdown-raw"
-data-testid="markdown-rendered"
-data-testid="markdown-split"
+
+data-testid="markdown-mode-raw"
+data-testid="markdown-mode-rendered"
+data-testid="markdown-mode-split"
+
+data-testid="markdown-raw-content"
+data-testid="markdown-rendered-content"
+data-testid="markdown-split-view"
+data-testid="markdown-split-raw-content"
+data-testid="markdown-split-rendered-content"
 ```
+
+---
+
+## 32. Playwright Console & Page Error Capture
+
+The Playwright suite must record browser diagnostics while tests run:
+
+- `page.on('console', ...)` for browser console messages.
+- `page.on('pageerror', ...)` for uncaught page errors.
+
+Capture these diagnostics as part of the test output/report so silent frontend failures can be investigated.
+
+Unexpected console errors and page errors should fail the relevant test. Expected informational/debug messages should not fail tests.
+
+Keep the collected console/page-error messages attached to the Playwright test output so a failed test shows the relevant browser diagnostics.
+
+The Markdown regression test must verify that repeated Raw → Rendered → Split mode changes do not produce unexpected console errors or page errors.
 
 ---
 
@@ -1002,15 +1214,15 @@ Favorites are fetched once on boot into a lookup Set, enabling $O(1)$ favorite c
 | `src/server/database/database.go` | **[MODIFY]** | Extend `database.Store` interface & `PostgresStore` with favorite methods. |
 | `src/server/api/favorites.go` | **[NEW]** | Handlers for `GET`, `POST`, `DELETE` `/api/favorites`. |
 | `src/server/api/server.go` | **[MODIFY]** | Register `/api/favorites` routes on `http.ServeMux`. |
-| `src/server/filesystem/filesystem.go` | **[MODIFY]** | Add `ShowHidden` field to `ListOptions`. |
-| `src/server/filesystem/linux.go` | **[MODIFY]** | Filter hidden files in directory listing when `ShowHidden` is false. |
-| `src/server/api/filesystem.go` | **[MODIFY]** | Parse `show_hidden` query param in list and search handlers. |
+| `src/server/filesystem/filesystem.go` | **[MODIFY]** | Keep server-side listing behavior unchanged; do not add hidden-file filtering to `ListOptions`. |
+| `src/server/filesystem/linux.go` | **[MODIFY]** | Continue returning hidden entries; do not filter them based on the client Hidden toggle. |
+| `src/server/api/filesystem.go` | **[MODIFY]** | Use JSON request bodies for path-bearing filesystem list/search requests; server returns complete data including hidden entries. |
 | `src/client/types/index.ts` | **[MODIFY]** | Add `Favorite` type; extend `ActivePage` type with `'favorites'` and `'settings'`. |
 | `src/client/services/api.ts` | **[MODIFY]** | Add `favoritesList`, `favoritesAdd`, `favoritesDelete` methods. |
 | `src/client/stores/favorites.ts` | **[NEW]** | SolidJS store managing favorites list and path set. |
 | `src/client/stores/settings.ts` | **[MODIFY]** | SolidJS store managing user settings and hidden file toggle. |
 | `src/client/stores/view.ts` | **[MODIFY]** | Update active page routing to support `'favorites'` and `'settings'`. |
-| `src/client/components/Sidebar.tsx` | **[MODIFY]** | Redesign into 3 flex sections (Recents/Locations, Favorites, System). |
+| `src/client/components/Sidebar.tsx` | **[MODIFY]** | Redesign into 3 flex sections (User Locations, Favorites, System). |
 | `src/client/components/NavigationBar.tsx` | **[MODIFY]** | Reorder top bar: Back, Forward, Breadcrumbs, Search, Hidden, ViewSelector, Settings, Live. |
 | `src/client/components/FileList.tsx` | **[MODIFY]** | Add Favorite star toggle as column 1. |
 | `src/client/components/FilePreview.tsx` | **[MODIFY]** | Reposition Close button (`×`) to the left of filename. |
@@ -1021,15 +1233,17 @@ Favorites are fetched once on boot into a lookup Set, enabling $O(1)$ favorite c
 | `package.json` | **[MODIFY]** | Add `@playwright/test` devDependency and `"test:e2e"` script. |
 | `playwright.config.ts` | **[NEW]** | Playwright test configuration file. |
 | `tests/e2e/*.spec.ts` | **[NEW]** | End-to-end Playwright test suite. |
+| `tests/e2e/test_data/` | **[NEW/IGNORED]** | Project-local Playwright fixture/generated filesystem data; use `test_` / `test_e2e_` naming. |
+| `security.md` | **[NEW/MODIFY]** | Security model, path/file/API/browser/search/database security, symlink behavior, and bypass/threat-model documentation. |
+| `.gitignore` | **[MODIFY]** | Ignore project-local Playwright fixture/generated data under `tests/e2e/test_data/`. |
 
 ---
 
 ## 45. Definition of Done
 
-- [x] Spec rated and audited against existing codebase architecture.
 - [ ] Migration `0002_favorites.sql` added to `src/server/database/migrations/`.
 - [ ] Go backend favorites API implemented and tested.
-- [ ] Hidden files query filtering supported on backend list and search endpoints.
+- [ ] Server continues returning hidden files/search results; Hidden toggle filters only client rendering.
 - [ ] SolidJS favorites store and settings store active.
 - [ ] Star column added to `FileList.tsx` (column 1) with optimistic updates and event propagation stopped.
 - [ ] Sidebar redesigned into 3 flex sections with independent scrollable Favorites container.
@@ -1037,7 +1251,9 @@ Favorites are fetched once on boot into a lookup Set, enabling $O(1)$ favorite c
 - [ ] Markdown viewer bug fixed; switching `Raw` -> `Rendered` displays content cleanly; Split view renders raw left and rendered right.
 - [ ] File viewer close button repositioned to the immediate left of filename.
 - [ ] Settings page implemented with tabbed architecture and persisted via PostgreSQL.
-- [ ] Playwright E2E test suite implemented and passing against isolated test root.
+- [ ] Playwright E2E test suite implemented and passing against isolated project-local test root.
+- [ ] Playwright captures `console` and `pageerror` diagnostics during test execution.
+- [ ] `security.md` created and documents path, file, symlink, API, search, database, browser, testing, and bypass/security-threat considerations.
 - [ ] Go unit tests (`go test ./...`) and TypeScript build (`npm run build`) passing cleanly without errors.
 
 ---
