@@ -7,8 +7,10 @@ import { detailsStore } from '../stores/details';
 import { filesystemStore } from '../stores/filesystem';
 import { navigationStore } from '../stores/navigation';
 import { previewStore } from '../stores/preview';
+import { settingsStore } from '../stores/settings';
 import { viewStore } from '../stores/view';
 import { typeIcon } from '../utils/icons';
+import { isHiddenName } from '../utils/path';
 import type { FileInfo } from '../types';
 
 // FilesView: the primary file browser (plan.md §7). Loads the current
@@ -42,15 +44,22 @@ export default function FilesView() {
     detailsStore.openDetails(item);
   }
 
-  const entries = (): GridEntry<FileInfo>[] =>
-    filesystemStore.sortedItems().map((item) => ({
-      key: item.path,
-      label: item.name,
-      icon: typeIcon(item.type),
-      isFolder: item.type === 'directory',
-      data: item,
-    }));
+  const entries = (): GridEntry<FileInfo>[] => {
+    const showHidden = settingsStore.state.settings.show_hidden;
+    return filesystemStore
+      .sortedItems()
+      .filter((item) => showHidden || !isHiddenName(item.name))
+      .map((item) => ({
+        key: item.path,
+        label: item.name,
+        icon: typeIcon(item.type),
+        isFolder: item.type === 'directory',
+        data: item,
+      }));
+  };
 
+  // "Empty" is presentation-aware: a folder whose entries are all hidden (and
+  // hidden files are hidden) is not empty — the grid just has nothing visible.
   const status = (): GridStatus => {
     if (filesystemStore.state.error) {
       return { kind: 'error', text: filesystemStore.state.error };
@@ -60,6 +69,9 @@ export default function FilesView() {
     }
     if (!filesystemStore.state.loading && filesystemStore.state.items.length === 0) {
       return { kind: 'empty', text: 'This folder is empty.' };
+    }
+    if (!filesystemStore.state.loading && entries().length === 0) {
+      return { kind: 'empty', text: 'No visible items — hidden files are hidden.' };
     }
     return null;
   };

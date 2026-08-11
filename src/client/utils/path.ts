@@ -29,6 +29,13 @@ export function dirname(path: string): string {
   return slash <= 0 ? '/' : normalized.slice(0, slash);
 }
 
+// A hidden entry is one whose name starts with a dot (plan.md §10). The Hidden
+// toggle is a client-side presentation filter only — the server always sends
+// hidden entries; views use this to hide them when show_hidden is off.
+export function isHiddenName(name: string): boolean {
+  return name.startsWith('.');
+}
+
 // fromAppPath converts the application-path form used by favorites
 // ("~/...", root = "~" — plan.md §3, §14) back to the canonical root-relative
 // logical form the navigation layer uses ("/", "/projects/os-browser").

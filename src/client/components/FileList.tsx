@@ -1,11 +1,13 @@
 import { For, Show } from 'solid-js';
 import { detailsStore } from '../stores/details';
+import { favoritesStore } from '../stores/favorites';
 import { filesystemStore } from '../stores/filesystem';
 import { navigationStore } from '../stores/navigation';
 import { previewStore } from '../stores/preview';
+import { settingsStore } from '../stores/settings';
 import { formatSize, formatTime } from '../utils/format';
 import { typeIcon } from '../utils/icons';
-import { dirname } from '../utils/path';
+import { dirname, isHiddenName } from '../utils/path';
 import GitBadge from './GitBadge';
 import type { FileInfo, SortField } from '../types';
 
@@ -20,7 +22,20 @@ const COLUMNS: { field: SortField; label: string; className: string }[] = [
 export default function FileList() {
   let listRef: HTMLDivElement | undefined;
 
-  const sorted = () => filesystemStore.sortedItems();
+  const showHidden = () => settingsStore.state.settings.show_hidden;
+
+  // Hidden entries are dropped client-side when the toggle is off (§10); the
+  // server is never told about the preference.
+  const visible = () =>
+    filesystemStore.sortedItems().filter((i) => showHidden() || !isHiddenName(i.name));
+
+  // When the listing contains only hidden entries (and they are hidden) the
+  // folder is not empty — surface the presentation-only nature of the filter.
+  const allHidden = () =>
+    !showHidden() &&
+    !filesystemStore.state.loading &&
+    filesystemStore.state.items.length > 0 &&
+    visible().length === 0;
 
   function select(item: FileInfo): void {
     filesystemStore.select(item.path);
@@ -36,8 +51,12 @@ export default function FileList() {
     }
   }
 
+  function toggleFavorite(item: FileInfo): void {
+    void favoritesStore.toggle(item.path, item.name, item.type);
+  }
+
   function onKeyDown(event: KeyboardEvent): void {
-    const items = sorted();
+    const items = visible();
     if (items.length === 0) {
       return;
     }
@@ -67,6 +86,7 @@ export default function FileList() {
   return (
     <div class="file-list" ref={listRef} tabindex="0" onKeyDown={onKeyDown}>
       <div class="file-list-header" role="row">
+        <span class="col col-star" aria-label="Favorite" />
         <For each={COLUMNS}>
           {(column) => {
             const active = filesystemStore.state.sort.field === column.field;
@@ -87,6 +107,10 @@ export default function FileList() {
         </For>
       </div>
 
+      <Show when={favoritesStore.state.error}>
+        {(error) => <p class="state-error">Favorites: {error()}</p>}
+      </Show>
+
       <Show when={filesystemStore.state.error}>
         {(error) => <p class="state-error">{error()}</p>}
       </Show>
@@ -95,8 +119,13 @@ export default function FileList() {
         <p class="state-info">Loading…</p>
       </Show>
 
+      <Show when={allHidden()}>
+        <p class="state-info">No visible items — hidden files are hidden.</p>
+      </Show>
+
       <Show
         when={
+          !allHidden() &&
           !filesystemStore.state.loading &&
           !filesystemStore.state.error &&
           filesystemStore.state.items.length === 0
@@ -105,35 +134,53 @@ export default function FileList() {
         <p class="state-info">This folder is empty.</p>
       </Show>
 
-      <Show when={!filesystemStore.state.complete && filesystemStore.state.items.length > 0}>
+      <Show when={!filesystemStore.state.complete && visible().length > 0}>
         <p class="partial-note">
           Partial listing — sorting applies to the loaded items only (§31).
         </p>
       </Show>
 
-      <For each={sorted()}>
-        {(item) => (
-          <div
-            class={item.path === filesystemStore.state.selectedPath ? 'file-row selected' : 'file-row'}
-            role="row"
-            tabindex="-1"
-            onClick={() => select(item)}
-            onDblClick={() => open(item)}
-          >
-            <span class="col col-name">
-              <span class="file-icon">{typeIcon(item.type)}</span>
-              <span class="file-name">{item.name}</span>
-              <Show when={item.type === 'directory'}>
-                <GitBadge path={item.path} />
-              </Show>
-            </span>
-            <span class="col col-type">{item.type}</span>
-            <span class="col col-size">
-              {item.type === 'directory' ? '—' : formatSize(item.size)}
-            </span>
-            <span class="col col-modified">{formatTime(item.modified)}</span>
-          </div>
-        )}
+      <For each={visible()}>
+        {(item) => {
+          const favorite = () => favoritesStore.isFavorite(item.path);
+          return (
+            <div
+              class={item.path === filesystemStore.state.selectedPath ? 'file-row selected' : 'file-row'}
+              role="row"
+              tabindex="-1"
+              onClick={() => select(item)}
+              onDblClick={() => open(item)}
+            >
+              <span class="col col-star">
+                <button
+                  class={favorite() ? 'star-toggle active' : 'star-toggle'}
+                  data-testid={`star-${item.name}`}
+                  aria-pressed={favorite()}
+                  title={favorite() ? 'Remove from favorites' : 'Add to favorites'}
+                  aria-label={favorite() ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFavorite(item);
+                  }}
+                >
+                  {favorite() ? '★' : '☆'}
+                </button>
+              </span>
+              <span class="col col-name">
+                <span class="file-icon">{typeIcon(item.type)}</span>
+                <span class="file-name">{item.name}</span>
+                <Show when={item.type === 'directory'}>
+                  <GitBadge path={item.path} />
+                </Show>
+              </span>
+              <span class="col col-type">{item.type}</span>
+              <span class="col col-size">
+                {item.type === 'directory' ? '—' : formatSize(item.size)}
+              </span>
+              <span class="col col-modified">{formatTime(item.modified)}</span>
+            </div>
+          );
+        }}
       </For>
 
       <Show when={filesystemStore.state.hasMore}>

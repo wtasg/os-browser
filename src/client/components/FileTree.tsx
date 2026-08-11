@@ -3,8 +3,10 @@ import { detailsStore } from '../stores/details';
 import { filesystemStore } from '../stores/filesystem';
 import { navigationStore } from '../stores/navigation';
 import { previewStore } from '../stores/preview';
+import { settingsStore } from '../stores/settings';
 import { treeStore } from '../stores/tree';
 import { typeIcon } from '../utils/icons';
+import { isHiddenName } from '../utils/path';
 import type { FileInfo } from '../types';
 import TreeView, { type TreeNode } from './TreeView';
 
@@ -12,7 +14,8 @@ import TreeView, { type TreeNode } from './TreeView';
 // never loaded eagerly — each directory fetches its children only when first
 // expanded (treeStore). The tree is rooted at the home root ("Home") and stops
 // there. Selecting/openning mirrors the list view: select → details panel,
-// directory open → navigation, file open → preview.
+// directory open → navigation, file open → preview. Hidden entries are dropped
+// client-side when the toggle is off (§10); the root node itself always shows.
 
 const ROOT_ITEM: FileInfo = {
   name: 'Home',
@@ -23,7 +26,14 @@ const ROOT_ITEM: FileInfo = {
   modified: '',
 };
 
-function childNode(item: FileInfo, expanded: Record<string, boolean>, loaded: Record<string, boolean>, loading: Record<string, boolean>, errors: Record<string, string | undefined>): TreeNode<FileInfo> {
+function childNode(
+  item: FileInfo,
+  expanded: Record<string, boolean>,
+  loaded: Record<string, boolean>,
+  loading: Record<string, boolean>,
+  errors: Record<string, string | undefined>,
+  showHidden: boolean,
+): TreeNode<FileInfo> {
   const isFolder = item.type === 'directory';
   const path = item.path;
   const isExpanded = !!expanded[path];
@@ -35,7 +45,10 @@ function childNode(item: FileInfo, expanded: Record<string, boolean>, loaded: Re
     expanded: isExpanded,
     loading: !!loading[path],
     error: errors[path] ?? null,
-    children: isFolder && isExpanded ? childrenOf(path, expanded, loaded, loading, errors) : null,
+    children:
+      isFolder && isExpanded
+        ? childrenOf(path, expanded, loaded, loading, errors, showHidden)
+        : null,
     data: item,
   };
 }
@@ -46,11 +59,14 @@ function childrenOf(
   loaded: Record<string, boolean>,
   loading: Record<string, boolean>,
   errors: Record<string, string | undefined>,
+  showHidden: boolean,
 ): TreeNode<FileInfo>[] | null {
   if (!loaded[path]) {
     return null;
   }
-  return (treeStore.state.children[path] ?? []).map((item) => childNode(item, expanded, loaded, loading, errors));
+  return (treeStore.state.children[path] ?? [])
+    .filter((item) => showHidden || !isHiddenName(item.name))
+    .map((item) => childNode(item, expanded, loaded, loading, errors, showHidden));
 }
 
 export default function FileTree() {
@@ -60,6 +76,7 @@ export default function FileTree() {
 
   const roots = createMemo<TreeNode<FileInfo>[]>(() => {
     const { expanded, loaded, loading, errors } = treeStore.state;
+    const showHidden = settingsStore.state.settings.show_hidden;
     const home: TreeNode<FileInfo> = {
       key: '/',
       label: 'Home',
@@ -68,7 +85,9 @@ export default function FileTree() {
       expanded: true,
       loading: treeStore.state.rootLoading,
       error: treeStore.state.rootError,
-      children: treeStore.state.rootLoaded ? childrenOf('/', expanded, loaded, loading, errors) : null,
+      children: treeStore.state.rootLoaded
+        ? childrenOf('/', expanded, loaded, loading, errors, showHidden)
+        : null,
       data: ROOT_ITEM,
     };
     return [home];

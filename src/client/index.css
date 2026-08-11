@@ -482,7 +482,7 @@ body,
 .file-list-header,
 .file-row {
   display: grid;
-  grid-template-columns: minmax(220px, 3fr) 90px 90px 170px;
+  grid-template-columns: 26px minmax(220px, 3fr) 90px 90px 170px;
   align-items: center;
 }
 
@@ -499,6 +499,33 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 0 4px;
+}
+
+/* Favorite star column (plan.md §3): a narrow fixed-width first column. */
+.col-star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.star-toggle {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 1.05em;
+  line-height: 1;
+  padding: 2px 4px;
+  color: #aaa;
+}
+
+.star-toggle.active {
+  color: #f4c430;
+}
+
+.star-toggle:focus-visible {
+  outline: 1px solid #88f;
+  border-radius: 3px;
 }
 
 .file-list-header button.col {

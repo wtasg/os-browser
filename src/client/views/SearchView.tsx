@@ -3,10 +3,11 @@ import { detailsStore } from '../stores/details';
 import { navigationStore } from '../stores/navigation';
 import { previewStore } from '../stores/preview';
 import { searchStore } from '../stores/search';
+import { settingsStore } from '../stores/settings';
 import { viewStore } from '../stores/view';
 import { formatSize, formatTime, formatType } from '../utils/format';
 import { typeIcon } from '../utils/icons';
-import { dirname } from '../utils/path';
+import { dirname, isHiddenName } from '../utils/path';
 import { createDelayedOpen } from '../utils/delayedClick';
 import type { SearchResult } from '../types';
 
@@ -50,6 +51,13 @@ export default function SearchView() {
   const noMatches = () =>
     !s().running && !s().error && s().query.trim() !== '' && s().results.length === 0;
 
+  // Search always includes hidden files (§10); the Hidden toggle only controls
+  // whether hidden results are displayed. Filtering is purely client-side.
+  const showHidden = () => settingsStore.state.settings.show_hidden;
+  const visibleResults = () => s().results.filter((r) => showHidden() || !isHiddenName(r.name));
+  const allHiddenResults = () =>
+    !showHidden() && !s().running && s().results.length > 0 && visibleResults().length === 0;
+
   // Single-click defers selection to the details panel; a double-click within
   // the delay window opens the item instead (see utils/delayedClick.ts).
   const clicks = createDelayedOpen();
@@ -86,11 +94,14 @@ export default function SearchView() {
           (§31).
         </p>
       </Show>
+      <Show when={allHiddenResults()}>
+        <p class="state-info">No visible results — hidden results are hidden.</p>
+      </Show>
 
-      <Show when={s().results.length > 0 && !s().running}>
+      <Show when={visibleResults().length > 0 && !s().running}>
         {s().text ? (
           <div class="search-text-results" role="list" aria-label="Text search results">
-            <For each={s().results}>
+            <For each={visibleResults()}>
               {(r) => (
                 <button class="search-text-row" role="listitem" onClick={() => openFile(r)}>
                   <span class="search-line-ref">
@@ -110,7 +121,7 @@ export default function SearchView() {
               <span>Size</span>
               <span>Modified</span>
             </div>
-            <For each={s().results}>
+            <For each={visibleResults()}>
               {(r) => (
                 <div
                   class="search-file-row"
