@@ -23,6 +23,7 @@ body,
   display: grid;
   grid-template-columns: auto 1fr;
   height: 100vh;
+  overflow: hidden;
 }
 
 /* --- Sidebar (§17) --- */
@@ -30,8 +31,10 @@ body,
   display: flex;
   flex-direction: column;
   min-width: 180px;
+  height: 100vh;
   border-right: 1px solid #8884;
   background: #00000008;
+  overflow: hidden;
 }
 
 .sidebar-collapsed {
@@ -73,6 +76,7 @@ body,
   padding: 6px;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
 
 /* Three-section sidebar (§7, §8, §9, §40): flex column; Section 2 flexes so
@@ -96,6 +100,7 @@ body,
   margin-top: auto;
   border-top: 1px solid #8884;
   padding-top: 6px;
+  flex-shrink: 0;
 }
 
 .section-header {
@@ -261,6 +266,9 @@ body,
   display: grid;
   grid-template-rows: auto 1fr;
   min-width: 0;
+  min-height: 0;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .nav-bar {
@@ -389,11 +397,17 @@ body,
   display: grid;
   grid-template-columns: 1fr auto;
   min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .content-area {
   padding: 12px;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
 }
 
 .details-panel {
@@ -465,6 +479,8 @@ body,
   flex-direction: column;
   gap: 8px;
   height: 100%;
+  min-height: 0;
+  flex: 1;
 }
 
 .file-list {
@@ -473,6 +489,8 @@ body,
   border: 1px solid #8884;
   border-radius: 4px;
   overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .file-list:focus {

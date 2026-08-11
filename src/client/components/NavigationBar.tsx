@@ -63,7 +63,7 @@ export default function NavigationBar() {
         title="Settings"
         aria-label="Settings"
       >
-        ⚙
+        ⛭
       </button>
 
       <ConnectionIndicator />
