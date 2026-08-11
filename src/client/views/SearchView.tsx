@@ -1,8 +1,8 @@
 import { createEffect, For, Show } from 'solid-js';
-import SearchBar from '../components/SearchBar';
+import { detailsStore } from '../stores/details';
 import { navigationStore } from '../stores/navigation';
 import { previewStore } from '../stores/preview';
-import { searchStore, SEARCH_MAX_RESULTS } from '../stores/search';
+import { searchStore } from '../stores/search';
 import { viewStore } from '../stores/view';
 import { formatSize, formatTime, formatType } from '../utils/format';
 import { typeIcon } from '../utils/icons';
@@ -10,11 +10,12 @@ import { dirname } from '../utils/path';
 import { createDelayedOpen } from '../utils/delayedClick';
 import type { SearchResult } from '../types';
 
-// SearchView (plan.md §12, step 23): filename results are rows in the main
-// filesystem style (single click → containing folder, double-click/Enter →
-// open; directories navigate, files open in the preview). Text results are
-// `path:line` snippets that open the file at that directory. Running, error,
-// empty, and truncated states are surfaced (§30, §31).
+// SearchView (plan.md §4, §12): results-focused page — the search input lives
+// in the top bar (step 05), not the view body. Filename results are rows in
+// the main filesystem style; text results are `path:line` snippets. Selecting
+// a result shows the details panel; double-click/Enter opens it (directories
+// navigate, files open in the preview). Running, error, empty, and truncated
+// states are surfaced (§30, §31).
 
 function openFile(result: SearchResult): void {
   navigationStore.openPath(dirname(result.path));
@@ -31,9 +32,15 @@ function openItem(result: SearchResult): void {
   }
 }
 
-function goToContainingDir(result: SearchResult): void {
-  navigationStore.openPath(dirname(result.path));
-  viewStore.setPage('filesystem');
+function selectResult(result: SearchResult): void {
+  detailsStore.openDetails({
+    name: result.name,
+    path: result.path,
+    absolute_path: result.absolute_path,
+    type: result.type,
+    size: result.size,
+    modified: result.modified,
+  });
 }
 
 export default function SearchView() {
@@ -43,8 +50,8 @@ export default function SearchView() {
   const noMatches = () =>
     !s().running && !s().error && s().query.trim() !== '' && s().results.length === 0;
 
-  // Single-click defers to the containing directory; a double-click within
-  // the delay window opens instead (see utils/delayedClick.ts).
+  // Single-click defers selection to the details panel; a double-click within
+  // the delay window opens the item instead (see utils/delayedClick.ts).
   const clicks = createDelayedOpen();
 
   // Clearing the query resets to the idle state so stale results never linger
@@ -57,8 +64,6 @@ export default function SearchView() {
 
   return (
     <div class="search-view">
-      <SearchBar />
-
       <Show when={s().running}>
         <p class="state-info" role="status">
           Searching…
@@ -77,7 +82,7 @@ export default function SearchView() {
       </Show>
       <Show when={s().truncated}>
         <p class="partial-note">
-          Results are capped at {SEARCH_MAX_RESULTS} — narrow your query to see more
+          Results are capped at {s().maxResults} — narrow your query to see more
           (§31).
         </p>
       </Show>
@@ -111,7 +116,7 @@ export default function SearchView() {
                   class="search-file-row"
                   role="row"
                   tabindex="0"
-                  onClick={() => clicks.schedule(() => goToContainingDir(r))}
+                  onClick={() => clicks.schedule(() => selectResult(r))}
                   onDblClick={() => clicks.fire(() => openItem(r))}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {

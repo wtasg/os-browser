@@ -1,37 +1,31 @@
 import { connectionStatus } from '../stores/events';
 
-// Subtle live-update connection indicator (plan.md §22, §38, step 27). It
-// reflects only the WebSocket status — the app continues to work on REST
-// alone when disconnected, and this pill simply says whether live events are
-// flowing (Live) or being retried (Reconnecting…). Statuses:
-//   connecting → initial handshake   connected → Live
-//   reconnecting → retrying with backoff   closed → Offline.
-
-const LABELS: Record<string, string> = {
-  connecting: 'Connecting…',
-  connected: 'Live',
-  reconnecting: 'Reconnecting…',
-  closed: 'Offline',
-};
+// Live-update connection indicator (plan.md §13, §22, step 27): a single
+// Unicode dot — green when the WebSocket is connected (Live), red otherwise
+// (disconnected/reconnecting). The app keeps working on REST alone when
+// disconnected; this indicator only reflects whether live events flow.
 
 export default function ConnectionIndicator() {
   const status = () => connectionStatus();
+  const live = () => status() === 'connected';
+
+  const label = () =>
+    status() === 'connected'
+      ? 'Live'
+      : status() === 'closed'
+        ? 'Offline'
+        : 'Reconnecting…';
 
   return (
     <span
-      class={`conn-indicator conn-${status()}`}
-      title={
-        status() === 'connected'
-          ? 'Live updates connected'
-          : status() === 'closed'
-            ? 'Live updates disabled'
-            : 'Live updates unavailable — reconnecting'
-      }
+      class={live() ? 'conn-indicator conn-connected' : 'conn-indicator conn-disconnected'}
+      data-testid="live-indicator"
+      title={label()}
+      aria-label={label()}
       role="status"
       aria-live="polite"
     >
-      <span class="conn-dot" aria-hidden="true" />
-      {LABELS[status()]}
+      ●
     </span>
   );
 }

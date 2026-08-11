@@ -15,6 +15,7 @@ import FilesView from './views/FilesView';
 import NetworkView from './views/NetworkView';
 import RecentFilesView from './views/RecentFilesView';
 import SearchView from './views/SearchView';
+import SettingsView from './views/SettingsView';
 
 // Application shell (plan.md §18, §43): sidebar on the left, main region with
 // a navigation bar on top and the content area below, and the details panel
@@ -69,6 +70,9 @@ export default function App() {
               </Match>
               <Match when={page() === 'favorites'}>
                 <FavoritesView />
+              </Match>
+              <Match when={page() === 'settings'}>
+                <SettingsView />
               </Match>
             </Switch>
           </section>

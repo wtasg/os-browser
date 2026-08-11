@@ -269,11 +269,13 @@ body,
   gap: 8px;
   padding: 6px 10px;
   border-bottom: 1px solid #8884;
+  min-width: 0;
 }
 
 .nav-history {
   display: flex;
   gap: 4px;
+  flex: none;
 }
 
 .nav-history button {
@@ -282,6 +284,7 @@ body,
   border-radius: 4px;
   padding: 2px 8px;
   cursor: pointer;
+  flex: none;
 }
 
 .nav-history button:disabled {
@@ -289,68 +292,31 @@ body,
   cursor: default;
 }
 
+/* Hidden toggle + Settings gear: compact fixed controls (§13). */
+.hidden-toggle,
+.settings-button {
+  flex: none;
+  border: 1px solid #8884;
+  background: none;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+.hidden-toggle.active,
+.settings-button.active {
+  background: #88f2;
+  font-weight: 600;
+}
+
 .breadcrumbs {
   display: flex;
   align-items: center;
   gap: 2px;
-  flex: 1;
+  flex: 1 1 30%;
   min-width: 0;
   overflow: hidden;
-}
-
-.favorites-dropdown {
-  position: relative;
-}
-
-.favorites-toggle {
-  border: 1px solid #8884;
-  background: none;
-  border-radius: 4px;
-  padding: 2px 8px;
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.favorites-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
-  min-width: 180px;
-  max-width: 320px;
-  max-height: 280px;
-  overflow: auto;
-  border: 1px solid #8885;
-  border-radius: 6px;
-  background: var(--surface, #1e1f22);
-  box-shadow: 0 4px 12px #0008;
-  z-index: 30;
-  padding: 4px;
-}
-
-.favorites-menu-empty {
-  padding: 8px;
-  opacity: 0.7;
-  font-size: 13px;
-}
-
-.favorites-menu-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.favorites-menu-item:hover {
-  background: #8882;
 }
 
 .crumb {
@@ -379,6 +345,7 @@ body,
   border: 1px solid #8884;
   border-radius: 4px;
   overflow: hidden;
+  flex: none;
 }
 
 .view-selector button {
@@ -398,41 +365,22 @@ body,
   font-weight: 600;
 }
 
-/* --- Live connection indicator (§22, step 27) --- */
+/* --- Live connection indicator (§13, §22, step 27) --- */
 .conn-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.8em;
-  opacity: 0.75;
-  white-space: nowrap;
+  flex: none;
+  font-size: 1.05em;
+  line-height: 1;
   padding: 2px 6px;
   border-radius: 4px;
   border: 1px solid #8884;
 }
 
-.conn-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #888;
-  flex: none;
+.conn-connected {
+  color: #4caf50;
 }
 
-.conn-connected .conn-dot {
-  background: #4caf50;
-}
-
-.conn-reconnecting .conn-dot {
-  background: #ffb300;
-}
-
-.conn-connecting .conn-dot {
-  background: #888;
-}
-
-.conn-closed .conn-dot {
-  background: #f44336;
+.conn-disconnected {
+  color: #f44336;
 }
 
 
@@ -758,7 +706,7 @@ body,
   max-width: 100%;
 }
 
-/* --- Search (§12, step 23) --- */
+/* --- Search (§4, §13, step 05): compact persistent control in the top bar --- */
 .search-view {
   display: flex;
   flex-direction: column;
@@ -769,37 +717,16 @@ body,
 
 .search-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid #8884;
-  border-radius: 4px;
-}
-
-.search-mode,
-.search-scope {
-  display: flex;
-  gap: 4px;
-}
-
-.search-tool {
-  border: 1px solid #8884;
-  background: none;
-  border-radius: 4px;
-  cursor: pointer;
-  padding: 3px 8px;
-  font-size: 0.9em;
-}
-
-.search-tool.active {
-  background: #88f2;
-  border-color: #88f8;
+  gap: 6px;
+  flex: 1 1 200px;
+  min-width: 140px;
+  max-width: 420px;
 }
 
 .search-input {
   flex: 1;
-  min-width: 160px;
+  min-width: 90px;
   padding: 4px 8px;
   border: 1px solid #8884;
   border-radius: 4px;
@@ -812,15 +739,54 @@ body,
   outline: 1px solid #88f;
 }
 
-.search-go {
+.search-mode {
+  position: relative;
+  flex: none;
+}
+
+.search-mode-toggle {
   border: 1px solid #8884;
   background: none;
   border-radius: 4px;
   cursor: pointer;
-  padding: 4px 12px;
+  padding: 4px 8px;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.search-mode-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+  padding: 4px;
+  border: 1px solid #8885;
+  border-radius: 6px;
+  background: var(--surface, #1e1f22);
+  box-shadow: 0 4px 12px #0008;
+}
+
+.search-tool {
+  border: 1px solid transparent;
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: 0.9em;
+  text-align: left;
+}
+
+.search-tool.active {
+  background: #88f2;
+  border-color: #88f8;
 }
 
 .search-running {
+  flex: none;
   font-size: 0.9em;
   opacity: 0.7;
 }
@@ -1377,3 +1343,118 @@ body,
   display: block;
 }
 
+
+/* --- Settings (§12, step 07) --- */
+.settings-view {
+  padding: 16px 20px;
+  max-width: 720px;
+}
+
+.settings-view h1 {
+  font-size: 1.3em;
+  margin: 0 0 12px;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-form fieldset {
+  border: 1px solid #8884;
+  border-radius: 6px;
+  padding: 10px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-form legend {
+  padding: 0 6px;
+  opacity: 0.8;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95em;
+}
+
+.settings-label {
+  min-width: 160px;
+  opacity: 0.9;
+}
+
+.settings-options {
+  display: flex;
+  gap: 14px;
+}
+
+.settings-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.settings-row select {
+  border: 1px solid #8884;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 2px 6px;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-save {
+  border: 1px solid #88f8;
+  background: #88f2;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 6px 16px;
+  font: inherit;
+}
+
+.settings-save:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.settings-status {
+  font-size: 0.9em;
+  opacity: 0.8;
+}
+
+.settings-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #8884;
+  margin-bottom: 14px;
+}
+
+.settings-tab {
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: none;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+  padding: 6px 14px;
+  font: inherit;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.settings-tab.active {
+  background: #8882;
+  border-color: #8884;
+  opacity: 1;
+  font-weight: 600;
+}
