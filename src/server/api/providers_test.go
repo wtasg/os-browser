@@ -469,10 +469,30 @@ func TestRecentAddBadJSON(t *testing.T) {
 	}
 }
 
-func TestSettingsGet(t *testing.T) {
+func TestSettingsGetDefaults(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, body := do(t, http.MethodGet, ts.URL, "/api/settings", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+	}
+	var got Settings
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := settingsDefaults
+	if got != want {
+		t.Errorf("settings = %+v, want defaults %+v", got, want)
+	}
+}
+
+func TestSettingsGetMergesPartialRows(t *testing.T) {
 	fs := &fakeStore{settings: map[string]json.RawMessage{
-		"ui":   json.RawMessage(`{"theme":"dark"}`),
-		"view": json.RawMessage(`"list"`),
+		"show_hidden":  json.RawMessage(`true`),
+		"default_view": json.RawMessage(`"tree"`),
+		// Unknown/legacy keys must be ignored, not surfaced.
+		"ui": json.RawMessage(`{"theme":"dark"}`),
 	}}
 	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
 
@@ -480,34 +500,121 @@ func TestSettingsGet(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
 	}
-	var got map[string]json.RawMessage
+	var got Settings
 	if err := json.Unmarshal(body, &got); err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 {
-		t.Fatalf("settings = %v", got)
+	if got.ShowHidden != true || got.DefaultView != "tree" {
+		t.Errorf("persisted values not applied: %+v", got)
 	}
-	if !strings.Contains(string(got["ui"]), `"dark"`) {
-		t.Errorf("ui = %s", got["ui"])
+	if got.DefaultSearchMode != "filename" || got.MaxSearchResults != 100 {
+		t.Errorf("missing keys must fall back to defaults: %+v", got)
 	}
 }
 
-func TestSettingsPut(t *testing.T) {
+func TestSettingsPutRoundTrip(t *testing.T) {
 	fs := &fakeStore{settings: map[string]json.RawMessage{}}
 	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
 
-	resp, body := do(t, http.MethodPut, ts.URL, "/api/settings", `{"ui":{"theme":"dark"}}`)
+	body := `{"show_hidden":true,"default_view":"directory","default_search_mode":"text","max_search_results":250}`
+	resp, out := do(t, http.MethodPut, ts.URL, "/api/settings", body)
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
+		t.Fatalf("status = %d body=%s", resp.StatusCode, out)
+	}
+	var got Settings
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := Settings{ShowHidden: true, DefaultView: "directory", DefaultSearchMode: "text", MaxSearchResults: 250}
+	if got != want {
+		t.Errorf("PUT response = %+v, want %+v", got, want)
+	}
+
+	// Persisted rows are stored individually (key/value JSONB rows, §12).
+	if len(fs.settings) != 4 {
+		t.Fatalf("stored rows = %d, want 4", len(fs.settings))
+	}
+
+	resp, out = do(t, http.MethodGet, ts.URL, "/api/settings", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET status = %d", resp.StatusCode)
+	}
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Errorf("round-trip = %+v, want %+v", got, want)
+	}
+}
+
+func TestSettingsPutSubsetLeavesOthersUntouched(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	do(t, http.MethodPut, ts.URL, "/api/settings", `{"default_view":"tree"}`)
+
+	resp, out := do(t, http.MethodGet, ts.URL, "/api/settings", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d", resp.StatusCode)
+	}
+	var got Settings
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.DefaultView != "tree" {
+		t.Errorf("default_view = %q, want tree", got.DefaultView)
+	}
+	if got.ShowHidden != false || got.DefaultSearchMode != "filename" || got.MaxSearchResults != 100 {
+		t.Errorf("untouched keys must keep defaults: %+v", got)
 	}
 	if len(fs.settings) != 1 {
-		t.Fatalf("stored settings = %v", fs.settings)
+		t.Errorf("stored rows = %d, want 1 (only the provided key)", len(fs.settings))
 	}
-	if !strings.Contains(string(fs.settings["ui"]), `"dark"`) {
-		t.Errorf("ui = %s", fs.settings["ui"])
+}
+
+func TestSettingsPutRejectsInvalidValues(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	cases := []struct{ body, wantErr string }{
+		{`{"default_view":"cards"}`, "default_view"},
+		{`{"default_search_mode":"full"}`, "default_search_mode"},
+		{`{"max_search_results":75}`, "max_search_results"},
+		{`{"show_hidden":"yes"}`, "show_hidden"},
 	}
-	if !strings.Contains(string(body), `"theme":"dark"`) {
-		t.Errorf("response missing stored value: %s", body)
+	for _, tc := range cases {
+		resp, out := do(t, http.MethodPut, ts.URL, "/api/settings", tc.body)
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("PUT %s status = %d, want 400 (body=%s)", tc.body, resp.StatusCode, out)
+			continue
+		}
+		e := decodeError(t, out)
+		if e.Error.Code != "bad_request" {
+			t.Errorf("PUT %s code = %q, want bad_request", tc.body, e.Error.Code)
+		}
+		if !strings.Contains(e.Error.Message, tc.wantErr) {
+			t.Errorf("PUT %s message = %q, want mention of %q", tc.body, e.Error.Message, tc.wantErr)
+		}
+	}
+	if len(fs.settings) != 0 {
+		t.Errorf("invalid PUTs must not persist anything, got %v", fs.settings)
+	}
+}
+
+func TestSettingsPutRejectsUnknownKeys(t *testing.T) {
+	fs := &fakeStore{settings: map[string]json.RawMessage{}}
+	ts := newTestServer(t, t.TempDir(), WithDatabase(fs))
+
+	resp, out := do(t, http.MethodPut, ts.URL, "/api/settings", `{"theme":"dark","default_view":"list"}`)
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (body=%s)", resp.StatusCode, out)
+	}
+	e := decodeError(t, out)
+	if !strings.Contains(e.Error.Message, "unsupported setting key: theme") {
+		t.Errorf("message = %q, want mention of unsupported key", e.Error.Message)
+	}
+	if len(fs.settings) != 0 {
+		t.Errorf("rejected PUT must not persist anything, got %v", fs.settings)
 	}
 }
 

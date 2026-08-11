@@ -26,7 +26,7 @@ This package provides the HTTP REST API router, endpoint request handlers, CORS 
 | `/api/network/usb` | `GET` | `handleNetworkUSB` | Returns USB peripherals list. |
 | `/api/git/info` | `GET` | `handleGitInfo` | Returns Git repository branch and dirty/clean status. |
 | `/api/recent` | `GET`, `POST` | `handleRecentList`, `handleRecentAdd` | Lists and records recently opened files in PostgreSQL. |
-| `/api/settings` | `GET`, `PUT` | `handleSettingsGet`, `handleSettingsPut` | Reads and updates key-value application settings. |
+| `/api/settings` | `GET`, `PUT` | `handleSettingsGet`, `handleSettingsPut` | Reads the typed settings model (all four keys, defaults applied) and validates/persists updates. |
 | `/ws` | `GET` | `handleWS` | Upgrades HTTP connection to live WebSocket event stream. |
 
 ---
