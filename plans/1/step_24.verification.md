@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 24 (Recent Files View) has been fully verified. The Recent Files view was implemented in [src/client/views/RecentFilesView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/RecentFilesView.tsx) backed by `recentStore` ([src/client/stores/recent.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/recent.ts)) and PostgreSQL backend records (`GET /api/recent`, `POST /api/recent`). The view renders Name, Path, File type (`typeLabel`), and Opened at (`formatTime`) table columns newest-first. Opening a recent file re-records its open timestamp on the backend, moving the entry to the top without duplicates. Single-click vs double-click ambiguity across list views is resolved using a shared click disambiguation helper ([src/client/utils/delayedClick.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/utils/delayedClick.ts)). Empty states, error messages, and server limit truncation notes (`RECENT_LIMIT = 50`) render properly. Strict TypeScript checking and production Vite bundling compile cleanly with zero errors.
+Step 24 (Recent Files View) has been fully verified. The Recent Files view was implemented in [src/client/views/RecentFilesView.tsx](/src/client/views/RecentFilesView.tsx) backed by `recentStore` ([src/client/stores/recent.ts](/src/client/stores/recent.ts)) and PostgreSQL backend records (`GET /api/recent`, `POST /api/recent`). The view renders Name, Path, File type (`typeLabel`), and Opened at (`formatTime`) table columns newest-first. Opening a recent file re-records its open timestamp on the backend, moving the entry to the top without duplicates. Single-click vs double-click ambiguity across list views is resolved using a shared click disambiguation helper ([src/client/utils/delayedClick.ts](/src/client/utils/delayedClick.ts)). Empty states, error messages, and server limit truncation notes (`RECENT_LIMIT = 50`) render properly. Strict TypeScript checking and production Vite bundling compile cleanly with zero errors.
 
 ---
 
@@ -69,18 +69,18 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.620s
 
 ## 4. Architecture & Implementation Details
 
-### A. Recent Files View Component ([RecentFilesView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/RecentFilesView.tsx#L42-L111))
+### A. Recent Files View Component ([RecentFilesView.tsx](/src/client/views/RecentFilesView.tsx#L42-L111))
 
 - Listens for page visibility via `createEffect` on `viewStore.state.page === 'recent'`, executing `recentStore.load()`.
 - Renders table headers: Name, Path, File type, Opened at.
 - Formats `opened_at` using `formatTime` and maps `file_type` to human-readable strings (`FILE_TYPE_LABELS`).
 
-### B. Delayed Click Disambiguation ([delayedClick.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/utils/delayedClick.ts#L9-L34))
+### B. Delayed Click Disambiguation ([delayedClick.ts](/src/client/utils/delayedClick.ts#L9-L34))
 
 - `createDelayedOpen(delay = 250)` schedules single-click navigation callbacks with a 250ms delay.
 - If a second click occurs within the window, `fire()` clears the timer and executes the double-click open action immediately, preventing unmounted component DOM errors.
 
-### C. Recent Files Store & Server Upsert ([stores/recent.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/recent.ts))
+### C. Recent Files Store & Server Upsert ([stores/recent.ts](/src/client/stores/recent.ts))
 
 - `recentStore` tracks `items`, `loading`, `error`, and `truncated` state.
 - `RECENT_LIMIT` constant (50) sets `truncated: true` when returned item count reaches the server limit.

@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 21 (Details Panel) has been fully verified. The in-content details sidebar was implemented under [src/client/](file:///home/user/src/gh/wtasg/os-browser/src/client) per plan.md §7, §18, and §43. The details panel ([DetailsPanel.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/DetailsPanel.tsx)) renders inside the content area grid when a file or directory is selected. Selection instantly displays initial listing metadata, followed by a background `fsStat` refresh managed by an injectable details store ([stores/details.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/details.ts)) with a request ID race guard. Files display Name, Path, Type, Size, Modified, and optional Created timestamps; directories display Name, Path, Type, direct child counts (`children_count`, non-recursive per plan.md §7), and Git repository status ([GitBadge.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/GitBadge.tsx)). Shared size, time, and entry-type formatting utilities were consolidated in [utils/format.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/utils/format.ts). Strict TypeScript checking and production Vite bundling compile cleanly with zero errors.
+Step 21 (Details Panel) has been fully verified. The in-content details sidebar was implemented under [src/client/](/src/client) per plan.md §7, §18, and §43. The details panel ([DetailsPanel.tsx](/src/client/components/DetailsPanel.tsx)) renders inside the content area grid when a file or directory is selected. Selection instantly displays initial listing metadata, followed by a background `fsStat` refresh managed by an injectable details store ([stores/details.ts](/src/client/stores/details.ts)) with a request ID race guard. Files display Name, Path, Type, Size, Modified, and optional Created timestamps; directories display Name, Path, Type, direct child counts (`children_count`, non-recursive per plan.md §7), and Git repository status ([GitBadge.tsx](/src/client/components/GitBadge.tsx)). Shared size, time, and entry-type formatting utilities were consolidated in [utils/format.ts](/src/client/utils/format.ts). Strict TypeScript checking and production Vite bundling compile cleanly with zero errors.
 
 ---
 
@@ -69,20 +69,20 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.619s
 
 ## 4. Architecture & Implementation Details
 
-### A. Race-Guarded Details Store ([stores/details.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/details.ts#L25-L78))
+### A. Race-Guarded Details Store ([stores/details.ts](/src/client/stores/details.ts#L25-L78))
 
 - `createDetailsStore(client)` factory pattern enabling custom API client injection.
 - Instantly renders selected `FileInfo` from listing row data, then issues an async `fsStat(path)` background refresh.
 - Enforces a `requestId` counter guard: out-of-order or stale `fsStat` responses are discarded, preventing stale network responses from overwriting newer selections or reopening closed panels.
 - Preserves existing metadata and displays inline error note if background refresh fails.
 
-### B. Details Panel UI Component ([DetailsPanel.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/DetailsPanel.tsx#L14-L69))
+### B. Details Panel UI Component ([DetailsPanel.tsx](/src/client/components/DetailsPanel.tsx#L14-L69))
 
 - Renders `<aside class="details-panel">` inside `.content` grid region when `open` is true.
 - Displays Name, Path, Type (`formatType`), Size (`formatSize`), and Modified (`formatTime`). Conditional `Created` row renders if present.
 - Displays directory direct child counts (`item.children_count` check) and Git repository badges (`<GitBadge path={item.path} />`).
 
-### C. Shared Formatting Utility Layer ([utils/format.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/utils/format.ts))
+### C. Shared Formatting Utility Layer ([utils/format.ts](/src/client/utils/format.ts))
 
 - `formatSize(bytes)`: Formats byte counts into B, KB, MB, GB, or TB with appropriate decimal precision.
 - `formatTime(iso)`: Converts ISO-8601 timestamps into locale-formatted date/time strings.

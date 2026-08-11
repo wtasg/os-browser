@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 17 (Frontend Stores) has been fully verified. The frontend state management layer was implemented under [src/client/stores/](file:///home/user/src/gh/wtasg/os-browser/src/client/stores) using SolidJS reactive primitives (`createStore`, `createSignal`) without external state libraries per plan.md §27. Standardized stores were established for navigation ([navigation.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/navigation.ts)), filesystem browsing ([filesystem.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/filesystem.ts)), global view mode ([view.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/view.ts)), details panel ([details.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/details.ts)), settings ([settings.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/settings.ts)), recent files ([recent.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/recent.ts)), network devices ([network.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/network.ts)), storage disks ([disks.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/disks.ts)), search ([search.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/search.ts)), and file preview ([preview.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/preview.ts)). Each store implements factory patterns allowing API client injection for unit testing. Sorting, pagination with streaming flags (`complete`), and navigation stacks operate strictly over root-relative logical paths. Type-checking and bundle compilation pass cleanly.
+Step 17 (Frontend Stores) has been fully verified. The frontend state management layer was implemented under [src/client/stores/](/src/client/stores) using SolidJS reactive primitives (`createStore`, `createSignal`) without external state libraries per plan.md §27. Standardized stores were established for navigation ([navigation.ts](/src/client/stores/navigation.ts)), filesystem browsing ([filesystem.ts](/src/client/stores/filesystem.ts)), global view mode ([view.ts](/src/client/stores/view.ts)), details panel ([details.ts](/src/client/stores/details.ts)), settings ([settings.ts](/src/client/stores/settings.ts)), recent files ([recent.ts](/src/client/stores/recent.ts)), network devices ([network.ts](/src/client/stores/network.ts)), storage disks ([disks.ts](/src/client/stores/disks.ts)), search ([search.ts](/src/client/stores/search.ts)), and file preview ([preview.ts](/src/client/stores/preview.ts)). Each store implements factory patterns allowing API client injection for unit testing. Sorting, pagination with streaming flags (`complete`), and navigation stacks operate strictly over root-relative logical paths. Type-checking and bundle compilation pass cleanly.
 
 ---
 
@@ -68,24 +68,24 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.618s
 
 ## 4. Architecture & Implementation Details
 
-### A. SolidJS Reactive Store Architecture ([stores/](file:///home/user/src/gh/wtasg/os-browser/src/client/stores))
+### A. SolidJS Reactive Store Architecture ([stores/](/src/client/stores))
 
 - Constructed using SolidJS `createStore` / `createSignal` primitives without external dependencies.
 - **Factory Pattern**: Every store exports a `create*Store(client)` factory enabling mock API client injection in unit tests, along with a default singleton export for application use.
 
-### B. Navigation History & Logical Path Normalization ([navigation.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/navigation.ts#L22-L73) & [path.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/utils/path.ts))
+### B. Navigation History & Logical Path Normalization ([navigation.ts](/src/client/stores/navigation.ts#L22-L73) & [path.ts](/src/client/utils/path.ts))
 
 - `navigationStore` maintains current `path`, `stack` (back history), and `forward` (forward history).
 - `openPath(raw)` normalizes raw paths to leading-slash logical paths (`normalizePath`), ignores duplicate navigation, pushes previous path to `stack`, and clears `forward`.
 - `goBack()` / `goForward()` navigate through history while preserving stack state.
 
-### C. Filesystem Browsing, Client-Side Sorting, & Partial-Data Guards ([filesystem.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/filesystem.ts#L38-L138))
+### C. Filesystem Browsing, Client-Side Sorting, & Partial-Data Guards ([filesystem.ts](/src/client/stores/filesystem.ts#L38-L138))
 
 - `filesystemStore` handles directory fetching (`load`, `loadMore`), item selection (`select`), sorting (`setSort`), and pagination.
 - **`complete` Flag (§11, §31)**: Sets `complete: !listing.has_more`. When `complete` is false (paginated listing), the UI is notified that global sorting cannot be guaranteed over partial data.
 - **Client-Side Sorting (§10)**: `sortedItems()` derives sorted lists by `name`, `size`, `type`, or `modified` date in `asc` or `desc` order.
 
-### D. View, Details, & Feature Stores ([view.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/view.ts), [details.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/details.ts), [preview.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/preview.ts), [search.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/search.ts))
+### D. View, Details, & Feature Stores ([view.ts](/src/client/stores/view.ts), [details.ts](/src/client/stores/details.ts), [preview.ts](/src/client/stores/preview.ts), [search.ts](/src/client/stores/search.ts))
 
 - `viewStore`: Controls global layout mode (`list`, `tree`, `directory`) and sidebar collapsed state (`sidebarCollapsed`).
 - `detailsStore`: Controls selection details panel visibility (`open`) and current item (`item`).

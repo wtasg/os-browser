@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 19 (Filesystem Browser: List View + Navigation) has been fully verified. The list view browsing interface was implemented in [src/client/views/FilesView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/FilesView.tsx) and [src/client/components/FileList.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/FileList.tsx) backed by `filesystemStore` and `navigationStore`. The browser supports navigation via breadcrumbs and back/forward stacks, single-click item selection (opening the details panel), double-click / Enter key navigation/opening, arrow key selection movement, Backspace navigation to parent directory, column sorting (Name, Type, Size, Modified), streaming pagination with partial sorting indicators (plan.md §31), and lazy Git repository badge rendering ([GitBadge.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/GitBadge.tsx)). Boundary path normalization (`wirePath` in [api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts)) resolves leading-slash path resolution across API calls. Strict TypeScript checking and production Vite bundling compile cleanly with zero errors.
+Step 19 (Filesystem Browser: List View + Navigation) has been fully verified. The list view browsing interface was implemented in [src/client/views/FilesView.tsx](/src/client/views/FilesView.tsx) and [src/client/components/FileList.tsx](/src/client/components/FileList.tsx) backed by `filesystemStore` and `navigationStore`. The browser supports navigation via breadcrumbs and back/forward stacks, single-click item selection (opening the details panel), double-click / Enter key navigation/opening, arrow key selection movement, Backspace navigation to parent directory, column sorting (Name, Type, Size, Modified), streaming pagination with partial sorting indicators (plan.md §31), and lazy Git repository badge rendering ([GitBadge.tsx](/src/client/components/GitBadge.tsx)). Boundary path normalization (`wirePath` in [api.ts](/src/client/services/api.ts)) resolves leading-slash path resolution across API calls. Strict TypeScript checking and production Vite bundling compile cleanly with zero errors.
 
 ---
 
@@ -70,12 +70,12 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.598s
 
 ## 4. Architecture & Implementation Details
 
-### A. Core Filesystem View & Mode Switcher ([FilesView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/FilesView.tsx))
+### A. Core Filesystem View & Mode Switcher ([FilesView.tsx](/src/client/views/FilesView.tsx))
 
 - Runs reactive effect (`createEffect`) listening to `navigationStore.state.path` changes to trigger `filesystemStore.load(path)`.
 - Switches rendered view between `FileTree`, `DirectoryView`, and `FileList` depending on `viewStore.state.mode`.
 
-### B. List View Rendering & Interactive Controls ([FileList.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/FileList.tsx#L25-L150))
+### B. List View Rendering & Interactive Controls ([FileList.tsx](/src/client/components/FileList.tsx#L25-L150))
 
 - **Columns**: Renders Name, Type, Size, and Modified columns. Header clicks invoke `filesystemStore.setSort(field)`.
 - **Interactions**: Single-click selects row and calls `detailsStore.openDetails()`. Double-click or Enter key invokes `navigationStore.openPath()` for directories or `previewStore.open()` for files.
@@ -83,13 +83,13 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.598s
 - **Partial Listing Guard (§31)**: Displays notice when `!complete` indicating sorting applies strictly to currently loaded items.
 - **Pagination**: Renders `Load more` button triggering `filesystemStore.loadMore()` when `hasMore` is true.
 
-### C. Lazy Non-Blocking Git Badges ([GitBadge.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/GitBadge.tsx))
+### C. Lazy Non-Blocking Git Badges ([GitBadge.tsx](/src/client/components/GitBadge.tsx))
 
 - Renders for directory items asynchronously via `/api/git/info`.
 - Caches responses in a module-scoped `Map` to prevent duplicate fetches.
 - Renders `[git] [<branch> • clean|changes]` without delaying directory listing renders.
 
-### D. Path Boundary Conversion (`wirePath` in [api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts))
+### D. Path Boundary Conversion (`wirePath` in [api.ts](/src/client/services/api.ts))
 
 - Converts leading-slash internal logical paths (`/plans`) to root-relative API parameter strings (`plans`) across `fsList`, `fsStat`, `fsRead`, `gitInfo`, and search endpoints, preserving trailing slash removal and empty root representations (`''`).
 

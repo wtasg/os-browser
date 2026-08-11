@@ -1,7 +1,7 @@
 # Step 03 Verification Report: Frontend — Data Layer (Types, API Client, Stores)
 
 **Date:** 2026-08-11  
-**Target Plan:** [plans/2/step_03.md](file:///home/user/src/gh/wtasg/os-browser/plans/2/step_03.md)  
+**Target Plan:** [plans/2/step_03.md](/plans/2/step_03.md)  
 **Status:** ✅ **PASSED & COMPLETED**
 
 ---
@@ -74,6 +74,7 @@ export type Settings = {
 ### D. Settings Store (`src/client/stores/settings.ts`)
 
 - Mirrors backend defaults via `SETTINGS_DEFAULTS`:
+
   ```typescript
   export const SETTINGS_DEFAULTS: Settings = {
     show_hidden: false,
@@ -82,6 +83,7 @@ export type Settings = {
     max_search_results: 100,
   };
   ```
+
 - `load()`: Fetches `/api/settings` and applies to store.
 - `update(updates)`: Sends complete settings to `PUT /api/settings`.
 

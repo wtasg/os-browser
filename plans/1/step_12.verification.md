@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 12 (WebSocket Events) has been fully verified. The WebSocket event architecture was implemented in [src/server/websocket/](file:///home/user/src/gh/wtasg/os-browser/src/server/websocket) and [src/server/filesystem/watcher.go](file:///home/user/src/gh/wtasg/os-browser/src/server/filesystem/watcher.go). It establishes a push notification channel for live platform events without coupling the event bus to specific provider implementations. Key components include a connection hub ([hub.go](file:///home/user/src/gh/wtasg/os-browser/src/server/websocket/hub.go)), the `/ws` upgrade endpoint with origin validation ([serve.go](file:///home/user/src/gh/wtasg/os-browser/src/server/websocket/serve.go)), a filesystem event watcher ([watcher.go](file:///home/user/src/gh/wtasg/os-browser/src/server/filesystem/watcher.go)), and a change-detecting poller ([poller.go](file:///home/user/src/gh/wtasg/os-browser/src/server/websocket/poller.go)) for disk, network, USB, and Bluetooth subsystems. All unit and integration test suites pass cleanly across all components.
+Step 12 (WebSocket Events) has been fully verified. The WebSocket event architecture was implemented in [src/server/websocket/](/src/server/websocket) and [src/server/filesystem/watcher.go](/src/server/filesystem/watcher.go). It establishes a push notification channel for live platform events without coupling the event bus to specific provider implementations. Key components include a connection hub ([hub.go](/src/server/websocket/hub.go)), the `/ws` upgrade endpoint with origin validation ([serve.go](/src/server/websocket/serve.go)), a filesystem event watcher ([watcher.go](/src/server/filesystem/watcher.go)), and a change-detecting poller ([poller.go](/src/server/websocket/poller.go)) for disk, network, USB, and Bluetooth subsystems. All unit and integration test suites pass cleanly across all components.
 
 ---
 
@@ -104,32 +104,32 @@ $ go build ./...
 
 ## 4. Architecture & Security Implementation
 
-### A. Shared Event Envelope ([events.go](file:///home/user/src/gh/wtasg/os-browser/src/server/models/events.go#L4-L16))
+### A. Shared Event Envelope ([events.go](/src/server/models/events.go#L4-L16))
 
 - Defines `models.Event` containing `type` (e.g. `filesystem.changed`, `disk.changed`, `network.changed`, `usb.changed`, `bluetooth.changed`) and optional `path`.
 - Decouples event generation from delivery: neither `websocket` nor `filesystem` package depends on the other.
 
-### B. Hub & Slow-Consumer Protection ([hub.go](file:///home/user/src/gh/wtasg/os-browser/src/server/websocket/hub.go#L13-L64))
+### B. Hub & Slow-Consumer Protection ([hub.go](/src/server/websocket/hub.go#L13-L64))
 
 - `Hub` maintains a concurrency-safe set of connected `*Client` references (`sync.RWMutex`).
 - `Broadcast(ev)` pushes events to per-client send channels (`send chan models.Event`, buffer size 16).
 - If a client's send buffer is full, `Broadcast` immediately evicts the client and closes its channel (`delete(h.clients, c)`, `close(c.send)`) to prevent slow consumers from blocking the broadcast thread.
 
-### C. Connection Lifecycle & Origin Security ([serve.go](file:///home/user/src/gh/wtasg/os-browser/src/server/websocket/serve.go#L40-L135))
+### C. Connection Lifecycle & Origin Security ([serve.go](/src/server/websocket/serve.go#L40-L135))
 
 - `ServeWS` upgrades incoming HTTP requests using Gorilla WebSocket with origin check (`originAllowlist`). Connections without `Origin` (CLI/tooling) or matching the CORS allowlist are permitted; unauthorized browser origins receive 403 Forbidden.
 - Read pump enforces max message size (512 bytes) and updates read deadline (60s) on every pong frame.
 - Write pump emits ping frames every 54 seconds (`pingPeriod`) and drains the client send buffer. Clean termination uses a `done` channel closed via `sync.Once`.
 - Connection connect and disconnect events log client count (`logger.Info("websocket connected", ...)`).
 
-### D. Subsystem Poller ([poller.go](file:///home/user/src/gh/wtasg/os-browser/src/server/websocket/poller.go#L18-L113))
+### D. Subsystem Poller ([poller.go](/src/server/websocket/poller.go#L18-L113))
 
 - `Poller` samples `disk.Provider` and `network.Provider` periodically.
 - Uses `reflect.DeepEqual` against cached state (`lastDisks`, `lastIfaces`, `lastUSB`, `lastBluetooth`) to deduplicate broadcasts, emitting events only when actual changes occur.
 - Runs an immediate initial poll upon start (`Run`) so state changes are captured right away.
 - Handles missing or failing providers gracefully by logging debug messages and skipping failed subsystems without affecting other pollers or crashing the server.
 
-### E. Filesystem Watcher ([watcher.go](file:///home/user/src/gh/wtasg/os-browser/src/server/filesystem/watcher.go#L18-L110))
+### E. Filesystem Watcher ([watcher.go](/src/server/filesystem/watcher.go#L18-L110))
 
 - `Watcher` uses `fsnotify` to watch the filesystem root and recursively seed all existing subdirectories (`filepath.WalkDir`).
 - Automatically adds newly created directories to the watcher on `fsnotify.Create` events.

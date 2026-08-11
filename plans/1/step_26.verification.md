@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 26 (Network View) has been fully verified. The Network view was implemented in [src/client/views/NetworkView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/NetworkView.tsx) backed by `networkStore` ([src/client/stores/network.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/network.ts)) and server endpoints (`GET /api/network/interfaces`, `/connections`, `/bluetooth`, `/usb` in [src/server/api/network.go](file:///home/user/src/gh/wtasg/os-browser/src/server/api/network.go)). The view organizes network and device data into four structured table sections: **Interfaces / LAN** (name, type, MAC, IPv4, IPv6, state), **Wi-Fi** (interface, SSID, state, signal dBm), **Bluetooth** (adapter, name, address, connected status), and **USB** (bus, device, name, vendor). Server handlers unwrap nil slices to empty JSON arrays (`[]`) via `nonNil` in [network.go](file:///home/user/src/gh/wtasg/os-browser/src/server/api/network.go#L12-L17) so unconfigured or missing subsystems degrade cleanly without breaking rendering. Real-time platform events (`network.changed`, `usb.changed`, `bluetooth.changed`) trigger automatic view reloads. The page is strictly read-only with no network-modifying actions. Strict TypeScript checking, production Vite bundling, and Go backend test suites compile cleanly with zero errors.
+Step 26 (Network View) has been fully verified. The Network view was implemented in [src/client/views/NetworkView.tsx](/src/client/views/NetworkView.tsx) backed by `networkStore` ([src/client/stores/network.ts](/src/client/stores/network.ts)) and server endpoints (`GET /api/network/interfaces`, `/connections`, `/bluetooth`, `/usb` in [src/server/api/network.go](/src/server/api/network.go)). The view organizes network and device data into four structured table sections: **Interfaces / LAN** (name, type, MAC, IPv4, IPv6, state), **Wi-Fi** (interface, SSID, state, signal dBm), **Bluetooth** (adapter, name, address, connected status), and **USB** (bus, device, name, vendor). Server handlers unwrap nil slices to empty JSON arrays (`[]`) via `nonNil` in [network.go](/src/server/api/network.go#L12-L17) so unconfigured or missing subsystems degrade cleanly without breaking rendering. Real-time platform events (`network.changed`, `usb.changed`, `bluetooth.changed`) trigger automatic view reloads. The page is strictly read-only with no network-modifying actions. Strict TypeScript checking, production Vite bundling, and Go backend test suites compile cleanly with zero errors.
 
 ---
 
@@ -69,19 +69,19 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.619s
 
 ## 4. Architecture & Implementation Details
 
-### A. Server Wire Contract Hardening ([src/server/api/network.go](file:///home/user/src/gh/wtasg/os-browser/src/server/api/network.go#L12-L17) & [src/server/network/linux_provider.go](file:///home/user/src/gh/wtasg/os-browser/src/server/network/linux_provider.go))
+### A. Server Wire Contract Hardening ([src/server/api/network.go](/src/server/api/network.go#L12-L17) & [src/server/network/linux_provider.go](/src/server/network/linux_provider.go))
 
 - `nonNil[T]` generic helper converts nil Go slices into empty non-nil slices `[]T{}` prior to JSON marshaling.
 - Guarantees that `/api/network/interfaces`, `/connections`, `/bluetooth`, and `/usb` endpoints always emit `[]` instead of `null`, keeping client collections array-safe.
 
-### B. Four-Section Network View ([src/client/views/NetworkView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/NetworkView.tsx#L78-L181))
+### B. Four-Section Network View ([src/client/views/NetworkView.tsx](/src/client/views/NetworkView.tsx#L78-L181))
 
 - **Interfaces / LAN**: Renders Interface name, Type, MAC Address, IPv4 addresses (`joinAddrs`), IPv6 addresses, and Up/Down status.
 - **Wi-Fi**: Filters wireless interfaces (`nic.wireless`), displaying Interface, SSID, Connection state, and Signal dBm (`wifiSignal`).
 - **Bluetooth**: Displays Adapter name, Device name, MAC Address, and Connected state.
 - **USB**: Displays Bus number, Device ID, Product Name, and Vendor name.
 
-### C. Live Event Subscriptions ([src/client/views/NetworkView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/NetworkView.tsx#L52-L65))
+### C. Live Event Subscriptions ([src/client/views/NetworkView.tsx](/src/client/views/NetworkView.tsx#L52-L65))
 
 - `createEffect` listens for page visibility (`page === 'network'`).
 - Subscribes to `network.changed`, `usb.changed`, and `bluetooth.changed` WebSocket events, re-triggering `networkStore.load()` to refresh all four network collections cleanly. Unsubscribes on view cleanup.

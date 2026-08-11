@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 13 (Server Assembly and Startup) has been fully verified. The complete server entry point in [src/server/cmd/server/main.go](file:///home/user/src/gh/wtasg/os-browser/src/server/cmd/server/main.go) was constructed to assemble all backend components per plan.md §42. The application flow loads configuration ([config.Load](file:///home/user/src/gh/wtasg/os-browser/src/server/config)), connects to PostgreSQL with auto-migrations ([database.Connect](file:///home/user/src/gh/wtasg/os-browser/src/server/database)), initializes filesystem navigation ([filesystem.New](file:///home/user/src/gh/wtasg/os-browser/src/server/filesystem)), instantiates platform providers (disk, network, git), starts the WebSocket hub, filesystem watcher, and periodic poller ([websocket](file:///home/user/src/gh/wtasg/os-browser/src/server/websocket)), wires REST API routes with CORS allowlisting ([api.NewServer](file:///home/user/src/gh/wtasg/os-browser/src/server/api)), bounds recent files via background pruning, and handles OS termination signals (`SIGINT`, `SIGTERM`) for clean, graceful teardown. Unit tests pass cleanly across all server modules.
+Step 13 (Server Assembly and Startup) has been fully verified. The complete server entry point in [src/server/cmd/server/main.go](/src/server/cmd/server/main.go) was constructed to assemble all backend components per plan.md §42. The application flow loads configuration ([config.Load](/src/server/config)), connects to PostgreSQL with auto-migrations ([database.Connect](/src/server/database)), initializes filesystem navigation ([filesystem.New](/src/server/filesystem)), instantiates platform providers (disk, network, git), starts the WebSocket hub, filesystem watcher, and periodic poller ([websocket](/src/server/websocket)), wires REST API routes with CORS allowlisting ([api.NewServer](/src/server/api)), bounds recent files via background pruning, and handles OS termination signals (`SIGINT`, `SIGTERM`) for clean, graceful teardown. Unit tests pass cleanly across all server modules.
 
 ---
 
@@ -87,25 +87,25 @@ $ go build ./...
 
 ## 4. Architecture & Security Implementation
 
-### A. Structured Startup Flow ([main.go](file:///home/user/src/gh/wtasg/os-browser/src/server/cmd/server/main.go#L45-L123))
+### A. Structured Startup Flow ([main.go](/src/server/cmd/server/main.go#L45-L123))
 
 - **Logger Setup**: Instantiates `slog.TextHandler` on stderr prior to loading configuration so boot events and config parse failures are formatted consistently.
 - **Fail-Fast Core Services**: Database connection and migration failure return explicit errors immediately.
 - **Root Validation**: Validates existence and directory status of filesystem root (`filesystem.New`).
 
-### B. Graceful Watcher Degradation ([main.go](file:///home/user/src/gh/wtasg/os-browser/src/server/cmd/server/main.go#L83-L92))
+### B. Graceful Watcher Degradation ([main.go](/src/server/cmd/server/main.go#L83-L92))
 
 - Attempts `filesystem.NewWatcher`. If the OS inotify limit (`max_user_instances`) is exhausted, logs a warning (`"filesystem watcher unavailable, falling back to polling only"`) and continues operation using the periodic poller without exiting.
 
-### C. CORS Origin Handling ([main.go](file:///home/user/src/gh/wtasg/os-browser/src/server/cmd/server/main.go#L161-L167))
+### C. CORS Origin Handling ([main.go](/src/server/cmd/server/main.go#L161-L167))
 
 - `clientOrigins` parses client host/port settings. When bound to loopback addresses (`127.0.0.1` or `::1`), automatically appends `http://localhost:<port>` to allow browser cross-origin requests from both loopback IPs and `localhost`.
 
-### D. Recent-Files Table Bounding ([main.go](file:///home/user/src/gh/wtasg/os-browser/src/server/cmd/server/main.go#L172-L202))
+### D. Recent-Files Table Bounding ([main.go](/src/server/cmd/server/main.go#L172-L202))
 
 - `startRecentPrune` triggers an immediate pruning of the `recent_files` table to cap entries at 50, followed by a background ticker running every 1 hour with a 30-second context timeout per execution.
 
-### E. HTTP Server Hardening & Shutdown ([main.go](file:///home/user/src/gh/wtasg/os-browser/src/server/cmd/server/main.go#L116-L156))
+### E. HTTP Server Hardening & Shutdown ([main.go](/src/server/cmd/server/main.go#L116-L156))
 
 - Timeouts set explicitly: `ReadHeaderTimeout: 10s` (Slowloris protection), `ReadTimeout: 30s`, `WriteTimeout: 30s`, `IdleTimeout: 120s`.
 - Catches `SIGINT` and `SIGTERM` signals, executing `httpServer.Shutdown` with a 10s grace period and running deferred cleanups for poller, watcher, recent file pruner, and database connection pool.

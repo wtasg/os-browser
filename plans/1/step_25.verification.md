@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 25 (Disks View) has been fully verified. The Disks view was implemented in [src/client/views/DisksView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/DisksView.tsx) backed by `disksStore` ([src/client/stores/disks.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/disks.ts)) and the server endpoint `GET /api/disks` ([src/server/api/disks.go](file:///home/user/src/gh/wtasg/os-browser/src/server/api/disks.go)). The view renders all 9 disk fields: Device, Mount Point, Filesystem, Total, Used, Available, Usage %, Read-only, and Removable (plan.md §6). Server-side path security (`diskPath` in [disks.go](file:///home/user/src/gh/wtasg/os-browser/src/server/api/disks.go#L43-L64)) validates mount containment within the home root via `fs.Stat`, returning root-relative paths (`path`) for in-root mounts while denying navigation for out-of-root mounts. Real-time disk events (`disk.changed`) trigger automatic view reloads. Strict TypeScript checking, production Vite bundling, and Go backend tests compile cleanly with zero errors.
+Step 25 (Disks View) has been fully verified. The Disks view was implemented in [src/client/views/DisksView.tsx](/src/client/views/DisksView.tsx) backed by `disksStore` ([src/client/stores/disks.ts](/src/client/stores/disks.ts)) and the server endpoint `GET /api/disks` ([src/server/api/disks.go](/src/server/api/disks.go)). The view renders all 9 disk fields: Device, Mount Point, Filesystem, Total, Used, Available, Usage %, Read-only, and Removable (plan.md §6). Server-side path security (`diskPath` in [disks.go](/src/server/api/disks.go#L43-L64)) validates mount containment within the home root via `fs.Stat`, returning root-relative paths (`path`) for in-root mounts while denying navigation for out-of-root mounts. Real-time disk events (`disk.changed`) trigger automatic view reloads. Strict TypeScript checking, production Vite bundling, and Go backend tests compile cleanly with zero errors.
 
 ---
 
@@ -69,21 +69,21 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.608s
 
 ## 4. Architecture & Implementation Details
 
-### A. Server-Side Disk Navigation Boundary ([src/server/api/disks.go](file:///home/user/src/gh/wtasg/os-browser/src/server/api/disks.go#L43-L64))
+### A. Server-Side Disk Navigation Boundary ([src/server/api/disks.go](/src/server/api/disks.go#L43-L64))
 
 - `diskPath(ctx, mount)` computes the logical root-relative path for disk mount points.
 - If `mount == s.fs.Root()`, returns `"/"`. If `mount` is inside the root, returns `"/relpath"`.
 - Validates the target path via `s.fs.Stat(ctx, logical)`, rejecting symlink escapes or out-of-root mounts by returning `""`.
 - `handleDisks` embeds `Path` in the JSON `diskEntry` payload.
 
-### B. Disks View Component ([src/client/views/DisksView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/DisksView.tsx#L37-L110))
+### B. Disks View Component ([src/client/views/DisksView.tsx](/src/client/views/DisksView.tsx#L37-L110))
 
 - Renders table headers for Device, Mount Point, Filesystem, Total, Used, Available, Usage %, Read-only, and Removable.
 - Formats bytes via `formatSize` and usage percentage via `formatPercent`. Unavailable fields render `—`.
 - Navigable rows (`d.path != ""`) attach click/Enter handlers invoking `navigationStore.openPath(d.path)`. Non-navigable rows render informative tooltips (`Mount point is outside the home directory — not navigable`).
 - Subscribes to `events.on('disk.changed', ...)` while active to refresh listing automatically.
 
-### C. Disks Store & Race Guard ([src/client/stores/disks.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/disks.ts))
+### C. Disks Store & Race Guard ([src/client/stores/disks.ts](/src/client/stores/disks.ts))
 
 - `disksStore` manages `items`, `loading`, and `error` state.
 - Race-guarded `load()` method uses `requestId` token counting to prevent out-of-order or stale HTTP responses from overwriting newer disk event refreshes.

@@ -71,6 +71,158 @@ body,
   flex-direction: column;
   gap: 4px;
   padding: 6px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Three-section sidebar (§7, §8, §9, §40): flex column; Section 2 flexes so
+   its list scrolls independently and never pushes Section 3 off-screen;
+   Section 3 is anchored to the bottom with margin-top: auto. */
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sidebar-favorites {
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid #8884;
+  margin-top: 6px;
+  padding-top: 4px;
+}
+
+.sidebar-system {
+  margin-top: auto;
+  border-top: 1px solid #8884;
+  padding-top: 6px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.section-header:hover {
+  background: #8882;
+}
+
+.section-header.active {
+  background: #88f2;
+}
+
+.sidebar-favorites-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.location-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: 6px;
+}
+
+.location-row {
+  font-size: 0.9rem;
+}
+
+.location-row.missing {
+  opacity: 0.45;
+}
+
+.location-row.missing:disabled {
+  cursor: default;
+}
+
+.sidebar-empty {
+  padding: 4px 8px;
+  font-size: 0.85em;
+  opacity: 0.6;
+}
+
+.favorite-row-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.favorite-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+
+.favorite-row:hover {
+  background: #8882;
+}
+
+.favorite-row.missing {
+  opacity: 0.5;
+}
+
+.favorite-star {
+  color: #d99f00;
+  flex: none;
+}
+
+.favorite-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.missing-badge {
+  font-size: 0.7em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 8px;
+  border: 1px solid #8886;
+  color: #c77;
+  flex: none;
+}
+
+.favorite-missing-note {
+  margin: 0;
+  padding: 2px 8px 6px 30px;
+  font-size: 0.8em;
+  color: #d33;
+}
+
+.sidebar-collapsed .location-list,
+.sidebar-collapsed .sidebar-favorites-list,
+.sidebar-collapsed .sidebar-empty,
+.sidebar-collapsed .favorite-missing-note {
+  display: none;
+}
+
+.sidebar-collapsed .sidebar-favorites {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
 }
 
 .nav-item {
@@ -839,6 +991,92 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
   opacity: 0.9;
+}
+
+/* --- Favorites view (§3, §19) --- */
+.favorites-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.favorites-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.favorites-header,
+.favorites-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(240px, 3fr) 120px 170px 90px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.favorites-header {
+  border-bottom: 1px solid #8884;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
+.favorites-row {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  border-bottom: 1px solid #8884;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.favorites-row:last-child {
+  border-bottom: 0;
+}
+
+.favorites-row:hover {
+  background: #8882;
+}
+
+.favorites-row:focus {
+  outline: 1px solid #88f;
+}
+
+.favorites-row.missing {
+  opacity: 0.55;
+}
+
+.favorites-col-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.favorites-col-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+.favorites-col-state {
+  text-align: right;
+}
+
+.favorites-missing-note {
+  margin: 0;
+  padding: 6px 10px;
 }
 
 /* --- Disks (§6, §19, step 25) --- */

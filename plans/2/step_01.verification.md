@@ -1,7 +1,7 @@
 # Step 01 Verification Report: Backend — Favorites Database & API
 
 **Date:** 2026-08-11  
-**Target Plan:** [plans/2/step_01.md](file:///home/user/src/gh/wtasg/os-browser/plans/2/step_01.md)  
+**Target Plan:** [plans/2/step_01.md](/plans/2/step_01.md)  
 **Status:** ✅ **PASSED & COMPLETED**
 
 ---

@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 23 (Search UI) has been fully verified. Filename search (`find`-like) and text search (`grep`-like) interfaces were implemented under [src/client/](file:///home/user/src/gh/wtasg/os-browser/src/client) per plan.md §12, §30, and §31. The search toolbar ([SearchBar.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/SearchBar.tsx)) provides mode toggling between Text and Filename search and scope toggling between All files (home root) and Current folder. The results view ([SearchView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/SearchView.tsx)) renders filename search results as Path, Name, Type, Size, and Modified table rows and text search results as `path:line` code snippet rows. Results support single-click navigation to containing directories, double-click/Enter opening in preview, search store race-guard protection ([stores/search.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/search.ts)), and backend parameter unwrapping / boundary conversion in [api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts). Truncation notices surface when results hit the 200-item cap (plan.md §31). Strict TypeScript checking and production Vite bundling compile cleanly with zero errors.
+Step 23 (Search UI) has been fully verified. Filename search (`find`-like) and text search (`grep`-like) interfaces were implemented under [src/client/](/src/client) per plan.md §12, §30, and §31. The search toolbar ([SearchBar.tsx](/src/client/components/SearchBar.tsx)) provides mode toggling between Text and Filename search and scope toggling between All files (home root) and Current folder. The results view ([SearchView.tsx](/src/client/views/SearchView.tsx)) renders filename search results as Path, Name, Type, Size, and Modified table rows and text search results as `path:line` code snippet rows. Results support single-click navigation to containing directories, double-click/Enter opening in preview, search store race-guard protection ([stores/search.ts](/src/client/stores/search.ts)), and backend parameter unwrapping / boundary conversion in [api.ts](/src/client/services/api.ts). Truncation notices surface when results hit the 200-item cap (plan.md §31). Strict TypeScript checking and production Vite bundling compile cleanly with zero errors.
 
 ---
 
@@ -70,13 +70,13 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.632s
 
 ## 4. Architecture & Implementation Details
 
-### A. Search Input Toolbar ([SearchBar.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/SearchBar.tsx#L38-L100))
+### A. Search Input Toolbar ([SearchBar.tsx](/src/client/components/SearchBar.tsx#L38-L100))
 
 - Provides mode selector buttons: `Text` (`fsTextSearch`) vs `Filename` (`fsSearch`).
 - Provides scope selector buttons: `All files` (root `/`) vs `Current folder` (`navigationStore.state.path`).
 - Submit button and form submit handler trigger `searchStore.run()`. Inline `Searching…` text notifies user of active background requests.
 
-### B. Search Results & Navigation Actions ([SearchView.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/views/SearchView.tsx#L80-L140))
+### B. Search Results & Navigation Actions ([SearchView.tsx](/src/client/views/SearchView.tsx#L80-L140))
 
 - **Filename Results**: Renders table rows displaying Path, Name, Type (`typeIcon`), Size (`formatSize`), and Modified (`formatTime`).
   - Single-click: Navigates to containing directory (`navigationStore.openPath(dirname(path))`).
@@ -84,13 +84,13 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.632s
 - **Text Results**: Renders `path:line` snippet rows (`r.path:r.line`, `r.line_text`). Single-click opens file in preview.
 - **State Notices**: Displays idle guidance, no-match notices, error messages, and result cap notices (`Results are capped at 200`).
 
-### C. Race-Guarded Search Store ([stores/search.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/search.ts))
+### C. Race-Guarded Search Store ([stores/search.ts](/src/client/stores/search.ts))
 
 - `searchStore` tracks `query`, `root`, `text` (mode), `results`, `running`, `error`, and `truncated`.
 - Enforces a `requestId` counter guard in `run()`: out-of-order responses from rapid mode/scope toggling are safely ignored.
 - `clear()` invalidates in-flight requests and resets `running` state.
 
-### D. API Response Envelope Unwrapping & Parameter Fixes ([services/api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts))
+### D. API Response Envelope Unwrapping & Parameter Fixes ([services/api.ts](/src/client/services/api.ts))
 
 - `fsSearch` / `fsTextSearch` unwrap backend JSON envelope `{"results": [...]}`.
 - Maps `maxResults` to backend wire parameter `max_results`.

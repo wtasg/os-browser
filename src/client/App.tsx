@@ -10,6 +10,7 @@ import { initEventWiring } from './stores/events';
 import { events } from './services/websocket';
 import type { Settings } from './types';
 import DisksView from './views/DisksView';
+import FavoritesView from './views/FavoritesView';
 import FilesView from './views/FilesView';
 import NetworkView from './views/NetworkView';
 import RecentFilesView from './views/RecentFilesView';
@@ -65,6 +66,9 @@ export default function App() {
               </Match>
               <Match when={page() === 'search'}>
                 <SearchView />
+              </Match>
+              <Match when={page() === 'favorites'}>
+                <FavoritesView />
               </Match>
             </Switch>
           </section>

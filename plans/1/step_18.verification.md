@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 18 (App Shell and Sidebar) has been fully verified. The application shell layout was constructed under [src/client/](file:///home/user/src/gh/wtasg/os-browser/src/client) per plan.md §17, §18, §35, and §43. The interface features a left sidebar ([Sidebar.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/Sidebar.tsx)) with Disks, Recent Files, and Network sections, an inline top-right collapse/expand control, and a compact icon-strip mode when collapsed. The main content region ([App.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/App.tsx)) includes a top navigation bar ([NavigationBar.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/NavigationBar.tsx)) featuring back/forward controls, breadcrumb trail ([Breadcrumbs.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/Breadcrumbs.tsx)), and a global List|Tree|Directory view selector ([ViewSelector.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/ViewSelector.tsx)). The selection details panel ([DetailsPanel.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/DetailsPanel.tsx)) renders inside the content area grid and starts closed by default. Functional layout styling ([index.css](file:///home/user/src/gh/wtasg/os-browser/src/client/index.css)) maintains unpolished-by-design compliance (plan.md §35). Type-checking and bundle compilation pass with 0 errors.
+Step 18 (App Shell and Sidebar) has been fully verified. The application shell layout was constructed under [src/client/](/src/client) per plan.md §17, §18, §35, and §43. The interface features a left sidebar ([Sidebar.tsx](/src/client/components/Sidebar.tsx)) with Disks, Recent Files, and Network sections, an inline top-right collapse/expand control, and a compact icon-strip mode when collapsed. The main content region ([App.tsx](/src/client/App.tsx)) includes a top navigation bar ([NavigationBar.tsx](/src/client/components/NavigationBar.tsx)) featuring back/forward controls, breadcrumb trail ([Breadcrumbs.tsx](/src/client/components/Breadcrumbs.tsx)), and a global List|Tree|Directory view selector ([ViewSelector.tsx](/src/client/components/ViewSelector.tsx)). The selection details panel ([DetailsPanel.tsx](/src/client/components/DetailsPanel.tsx)) renders inside the content area grid and starts closed by default. Functional layout styling ([index.css](/src/client/index.css)) maintains unpolished-by-design compliance (plan.md §35). Type-checking and bundle compilation pass with 0 errors.
 
 ---
 
@@ -69,28 +69,28 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.608s
 
 ## 4. Architecture & Implementation Details
 
-### A. Application Shell Grid Layout ([App.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/App.tsx#L14-L48) & [index.css](file:///home/user/src/gh/wtasg/os-browser/src/client/index.css))
+### A. Application Shell Grid Layout ([App.tsx](/src/client/App.tsx#L14-L48) & [index.css](/src/client/index.css))
 
 - Organizes layout into `.app-shell` containing left `<Sidebar/>` and main `<main class="main-region">`.
 - `<main>` hosts `<NavigationBar/>` at top and `.content` flex/grid container below.
 - `.content` hosts `<section class="content-area">` for top-level page views (`filesystem`, `disks`, `network`, `recent`, `search`) and `<DetailsPanel/>` as a side column inside content.
 
-### B. Sidebar & Collapsible Strip ([Sidebar.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/Sidebar.tsx#L15-L56))
+### B. Sidebar & Collapsible Strip ([Sidebar.tsx](/src/client/components/Sidebar.tsx#L15-L56))
 
 - Renders section links for `disks` (▤), `recent` (◷), and `network` (⌁).
 - Brand header button navigates to top-level `filesystem` view.
 - Top-right `.collapse-btn` triggers `viewStore.toggleSidebar()`. Collapsed mode applies CSS rules hiding labels and collapsing sidebar width to icon-only strip.
 
-### C. Navigation Bar & Breadcrumb Controls ([NavigationBar.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/NavigationBar.tsx), [Breadcrumbs.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/Breadcrumbs.tsx))
+### C. Navigation Bar & Breadcrumb Controls ([NavigationBar.tsx](/src/client/components/NavigationBar.tsx), [Breadcrumbs.tsx](/src/client/components/Breadcrumbs.tsx))
 
 - Back / Forward buttons trigger `navigationStore.goBack()` / `goForward()`, disabled when stack history is empty.
 - Breadcrumb trail decomposes logical paths (`/project/src` -> `Home` / `project` / `src`), binding each segment to `navigationStore.openPath()`.
 
-### D. Global View Selector ([ViewSelector.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/ViewSelector.tsx))
+### D. Global View Selector ([ViewSelector.tsx](/src/client/components/ViewSelector.tsx))
 
 - Renders `List`, `Tree`, and `Directory` buttons bound to `viewStore.setMode()`, reflecting global layout preference per plan.md §8 and §45.
 
-### E. Details Panel Integration ([DetailsPanel.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/DetailsPanel.tsx))
+### E. Details Panel Integration ([DetailsPanel.tsx](/src/client/components/DetailsPanel.tsx))
 
 - Renders item name, path, type, size, and modified timestamp when `detailsStore.state.open` is true. Closed by default.
 

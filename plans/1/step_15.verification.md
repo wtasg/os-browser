@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 15 (Frontend Scaffolding) has been fully verified. The SolidJS + TypeScript + Vite frontend architecture was established under [src/client/](file:///home/user/src/gh/wtasg/os-browser/src/client). Directory layout layers were instantiated for components, views, services, stores, types, and utils per plan.md §26. Configurable API and WebSocket base URLs were centralized in [config.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/utils/config.ts) to eliminate scattered origin references. TypeScript interfaces reflecting backend models were created in [types/index.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/types/index.ts). A unified, strongly-typed HTTP API service layer with structured `ApiError` parsing was implemented in [services/api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts). Placeholder shell components ([AppHeader.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/AppHeader.tsx), [AppFooter.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/AppFooter.tsx), [App.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/App.tsx)) mount cleanly. Strict TypeScript type-checking and production Vite bundling both pass with zero errors.
+Step 15 (Frontend Scaffolding) has been fully verified. The SolidJS + TypeScript + Vite frontend architecture was established under [src/client/](/src/client). Directory layout layers were instantiated for components, views, services, stores, types, and utils per plan.md §26. Configurable API and WebSocket base URLs were centralized in [config.ts](/src/client/utils/config.ts) to eliminate scattered origin references. TypeScript interfaces reflecting backend models were created in [types/index.ts](/src/client/types/index.ts). A unified, strongly-typed HTTP API service layer with structured `ApiError` parsing was implemented in [services/api.ts](/src/client/services/api.ts). Placeholder shell components ([AppHeader.tsx](/src/client/components/AppHeader.tsx), [AppFooter.tsx](/src/client/components/AppFooter.tsx), [App.tsx](/src/client/App.tsx)) mount cleanly. Strict TypeScript type-checking and production Vite bundling both pass with zero errors.
 
 ---
 
@@ -68,26 +68,26 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.608s
 
 ## 4. Architecture & Implementation Details
 
-### A. Directory Structure Layout ([src/client/](file:///home/user/src/gh/wtasg/os-browser/src/client))
+### A. Directory Structure Layout ([src/client/](/src/client))
 
 - Standardized client application directory tree:
-  - `components/` — UI building blocks ([AppHeader.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/AppHeader.tsx), [AppFooter.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/AppFooter.tsx))
+  - `components/` — UI building blocks ([AppHeader.tsx](/src/client/components/AppHeader.tsx), [AppFooter.tsx](/src/client/components/AppFooter.tsx))
   - `views/` — Main page view containers
-  - `services/` — Network communication wrappers ([api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts), [websocket.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/websocket.ts))
+  - `services/` — Network communication wrappers ([api.ts](/src/client/services/api.ts), [websocket.ts](/src/client/services/websocket.ts))
   - `stores/` — State management modules
-  - `types/` — Shared TypeScript model declarations ([types/index.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/types/index.ts))
-  - `utils/` — Utility functions & runtime configuration ([config.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/utils/config.ts))
+  - `types/` — Shared TypeScript model declarations ([types/index.ts](/src/client/types/index.ts))
+  - `utils/` — Utility functions & runtime configuration ([config.ts](/src/client/utils/config.ts))
 
-### B. Configurable Origin Management ([config.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/utils/config.ts#L1-L23))
+### B. Configurable Origin Management ([config.ts](/src/client/utils/config.ts#L1-L23))
 
 - Exports `API_BASE_URL` derived from `import.meta.env.VITE_API_URL` (default: `http://localhost:25001`) with trailing slash normalization.
 - Exports `WS_URL` derived from `import.meta.env.VITE_WS_URL` or auto-converted from `API_BASE_URL` (`http` -> `ws` + `/ws`, default: `ws://localhost:25001/ws`).
 
-### C. Backend Model Mirrors ([types/index.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/types/index.ts))
+### C. Backend Model Mirrors ([types/index.ts](/src/client/types/index.ts))
 
 - Declares TS types matching backend Go structs: `FileInfo`, `DirectoryListing`, `SearchResult`, `RootInfo`, `Disk`, `NetworkInterface`, `NetworkConnection`, `BluetoothDevice`, `USBDevice`, `GitInfo`, `RecentFile`, `EventMessage`, `ErrorBody`, `ErrorResponse`, and `HealthResponse`.
 
-### D. Typed Service Client & Error Handling ([api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts#L20-L105))
+### D. Typed Service Client & Error Handling ([api.ts](/src/client/services/api.ts#L20-L105))
 
 - `ApiError`: Custom `Error` subclass capturing HTTP status, backend error `code`, `message`, and `path`.
 - `request<T>`: Generic `fetch` wrapper using `API_BASE_URL`, enforcing JSON headers and parsing structured `ErrorResponse` on failure.

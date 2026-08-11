@@ -1,7 +1,7 @@
 # Step 02 Verification Report: Backend — Typed Settings Model & API
 
 **Date:** 2026-08-11  
-**Target Plan:** [plans/2/step_02.md](file:///home/user/src/gh/wtasg/os-browser/plans/2/step_02.md)  
+**Target Plan:** [plans/2/step_02.md](/plans/2/step_02.md)  
 **Status:** ✅ **PASSED & COMPLETED**
 
 ---

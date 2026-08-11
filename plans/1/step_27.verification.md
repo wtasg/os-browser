@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 27 (Frontend WebSocket Integration) has been fully verified. The frontend WebSocket client ([websocket.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/websocket.ts)) was wired into the application state via a centralized event handler module ([events.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/events.ts)) per plan.md §22, §30, §38, and §42. Upon startup, [App.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/App.tsx) connects to the server WebSocket endpoint with exponential backoff reconnect logic, displaying connection status indicators in the navigation bar ([ConnectionIndicator.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/ConnectionIndicator.tsx)). Incoming `filesystem.changed` events trigger debounced directory reloads (with ancestor/descendant path matching) and invalidate path-based Git status caches ([gitCache.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/gitCache.ts)). System events (`disk.changed`, `network.changed`, `usb.changed`, `bluetooth.changed`) automatically reload their corresponding stores. WebSocket disconnections gracefully degrade without disabling REST functionality or throwing unhandled errors. Strict TypeScript checking, production Vite bundling, and Go backend test suites pass cleanly with zero errors.
+Step 27 (Frontend WebSocket Integration) has been fully verified. The frontend WebSocket client ([websocket.ts](/src/client/services/websocket.ts)) was wired into the application state via a centralized event handler module ([events.ts](/src/client/stores/events.ts)) per plan.md §22, §30, §38, and §42. Upon startup, [App.tsx](/src/client/App.tsx) connects to the server WebSocket endpoint with exponential backoff reconnect logic, displaying connection status indicators in the navigation bar ([ConnectionIndicator.tsx](/src/client/components/ConnectionIndicator.tsx)). Incoming `filesystem.changed` events trigger debounced directory reloads (with ancestor/descendant path matching) and invalidate path-based Git status caches ([gitCache.ts](/src/client/services/gitCache.ts)). System events (`disk.changed`, `network.changed`, `usb.changed`, `bluetooth.changed`) automatically reload their corresponding stores. WebSocket disconnections gracefully degrade without disabling REST functionality or throwing unhandled errors. Strict TypeScript checking, production Vite bundling, and Go backend test suites pass cleanly with zero errors.
 
 ---
 
@@ -69,20 +69,24 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.607s
 
 ## 4. Architecture & Implementation Details
 
-### A. Centralized Event Dispatcher & Store Wiring ([src/client/stores/events.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/stores/events.ts#L47-L61))
+### A. Centralized Event Dispatcher & Store Wiring ([src/client/stores/events.ts](/src/client/stores/events.ts#L47-L61))
+
 - `initEventWiring(client)` connects the singleton WebSocket event client to application state.
 - Listens for `filesystem.changed`, debouncing directory reloads by 300ms (`FS_DEBOUNCE_MS`) when changes affect the currently visible directory path, ancestor paths, or child paths.
 - Triggers `disksStore.load()` on `disk.changed` and `networkStore.load()` on `network.changed`, `usb.changed`, or `bluetooth.changed`.
 - Exposes `connectionStatus` signal tracking WebSocket connection health.
 
-### B. In-Memory Git Cache Service ([src/client/services/gitCache.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/gitCache.ts))
+### B. In-Memory Git Cache Service ([src/client/services/gitCache.ts](/src/client/services/gitCache.ts))
+
 - `gitCache.get(path, client)` caches Git branch and dirty status per directory path.
 - `gitCache.invalidate(changedPath)` purges entries when `filesystem.changed` events occur, ensuring `<GitBadge />` components update reactively without duplicate network queries on re-renders.
 
-### C. Navigation Bar Connection Status Indicator ([src/client/components/ConnectionIndicator.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/ConnectionIndicator.tsx))
-- Renders `<div class="conn-indicator">` in [NavigationBar.tsx](file:///home/user/src/gh/wtasg/os-browser/src/client/components/NavigationBar.tsx) displaying status dot badges.
+### C. Navigation Bar Connection Status Indicator ([src/client/components/ConnectionIndicator.tsx](/src/client/components/ConnectionIndicator.tsx))
+
+- Renders `<div class="conn-indicator">` in [NavigationBar.tsx](/src/client/components/NavigationBar.tsx) displaying status dot badges.
 - Visual states: Green (`connected`), Pulsing Orange (`reconnecting`), Muted Red (`offline`), Yellow (`connecting`).
 
 ### D. Destructive Action Safety Audit
+
 - **Files Scanned**: `src/client/services/websocket.ts`, `src/client/stores/events.ts`, `src/client/services/gitCache.ts`.
 - **Findings**: 0 filesystem mutation or write operations. Event listeners strictly receive server notifications and execute read-only store reloads.

@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 28 (README, Final Verification, and Definition of Done) marks the final completion of the `os-browser` application build. A comprehensive [README.md](file:///home/user/src/gh/wtasg/os-browser/README.md) has been created detailing the project overview, system architecture, security boundary model, environment setup, development commands, build instructions, test execution, and full application capabilities per plan.md §40, §48, and §50. All 26 items in the MVP Definition checklist (§48) and all criteria in the Definition of Done (§50) have been empirically audited and verified. The Go backend compiles cleanly, passes static analysis (`go vet`), and executes 100% of server test suites. The SolidJS frontend compiles with zero TypeScript errors (`npx tsc --noEmit`) and bundles cleanly into production distribution assets.
+Step 28 (README, Final Verification, and Definition of Done) marks the final completion of the `os-browser` application build. A comprehensive [README.md](/README.md) has been created detailing the project overview, system architecture, security boundary model, environment setup, development commands, build instructions, test execution, and full application capabilities per plan.md §40, §48, and §50. All 26 items in the MVP Definition checklist (§48) and all criteria in the Definition of Done (§50) have been empirically audited and verified. The Go backend compiles cleanly, passes static analysis (`go vet`), and executes 100% of server test suites. The SolidJS frontend compiles with zero TypeScript errors (`npx tsc --noEmit`) and bundles cleanly into production distribution assets.
 
 ---
 
@@ -96,6 +96,6 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.597s
 
 ## 4. Final Security & Destructive Action Audit
 
-- **Files Scanned**: All routes registered in [src/server/api/server.go](file:///home/user/src/gh/wtasg/os-browser/src/server/api/server.go).
+- **Files Scanned**: All routes registered in [src/server/api/server.go](/src/server/api/server.go).
 - **Enforcement Test**: `TestNoDestructiveFilesystemRoutes` in `src/server/api/safety_test.go` verifies that `POST`, `PUT`, `DELETE`, `PATCH` HTTP verbs are rejected on all filesystem paths with HTTP `405 Method Not Allowed`.
 - **Conclusion**: 0 filesystem mutation routes or writing capabilities exist anywhere in the application.

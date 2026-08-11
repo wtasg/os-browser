@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Step 16 (Frontend Types and Services Layer) has been fully verified. The shared TypeScript interface contract and API/WebSocket service layers were formalized in [src/client/types/index.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/types/index.ts), [src/client/services/api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts), and [src/client/services/websocket.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/websocket.ts). Per plan.md §26, all UI components interact with the backend exclusively through this typed service client. Factory functions (`createApi`, `createEventClient`) enable base URL injection for mock-friendly testing. Errors suppress internal stack traces to surface user-readable backend messages (plan.md §30), and the WebSocket client supports typed event handlers and exponential reconnection backoff. Type checking and production builds compile with zero errors.
+Step 16 (Frontend Types and Services Layer) has been fully verified. The shared TypeScript interface contract and API/WebSocket service layers were formalized in [src/client/types/index.ts](/src/client/types/index.ts), [src/client/services/api.ts](/src/client/services/api.ts), and [src/client/services/websocket.ts](/src/client/services/websocket.ts). Per plan.md §26, all UI components interact with the backend exclusively through this typed service client. Factory functions (`createApi`, `createEventClient`) enable base URL injection for mock-friendly testing. Errors suppress internal stack traces to surface user-readable backend messages (plan.md §30), and the WebSocket client supports typed event handlers and exponential reconnection backoff. Type checking and production builds compile with zero errors.
 
 ---
 
@@ -68,22 +68,22 @@ ok      github.com/wtasg/os-browser/src/server/websocket        0.621s
 
 ## 4. Architecture & Implementation Details
 
-### A. Extended Model Declarations ([types/index.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/types/index.ts#L1-L124))
+### A. Extended Model Declarations ([types/index.ts](/src/client/types/index.ts#L1-L124))
 
 - Defines `Settings` (`Record<string, unknown>`), `Pagination` (`pageSize`, `cursor`), and `FileReadResponse`.
 - Preserves full backend JSON payload shapes (`FileInfo`, `DirectoryListing`, `SearchResult`, `RootInfo`, `Disk`, `NetworkInterface`, `NetworkConnection`, `BluetoothDevice`, `USBDevice`, `GitInfo`, `RecentFile`, `EventMessage`, `ErrorBody`, `ErrorResponse`, `HealthResponse`).
 
-### B. Injected API Service Client ([api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts#L52-L170))
+### B. Injected API Service Client ([api.ts](/src/client/services/api.ts#L52-L170))
 
 - Factory `createApi(baseUrl)` produces an `ApiClient` instance providing 16 endpoint methods (`health`, `fsRoot`, `fsList`, `fsStat`, `fsRead`, `fsSearch`, `fsTextSearch`, `disks`, `networkInterfaces`, `networkConnections`, `networkBluetooth`, `networkUsb`, `gitInfo`, `recentList`, `recentAdd`, `settingsGet`, `settingsPut`).
 - Exposes low-level `getJSON<T>` and `postJSON<T>` helpers for custom calls.
 
-### C. Stack Suppression Error Contract ([api.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/api.ts#L22-L38))
+### C. Stack Suppression Error Contract ([api.ts](/src/client/services/api.ts#L22-L38))
 
 - `ApiError` extends `Error` with `code`, `status`, `path`, and `message`.
 - Overrides `get stack()` getter to return `this.message`, preventing internal browser/code stack trace leaks in UI components or logs per plan.md §30.
 
-### D. Reconnecting Event Client ([websocket.ts](file:///home/user/src/gh/wtasg/os-browser/src/client/services/websocket.ts#L24-L102))
+### D. Reconnecting Event Client ([websocket.ts](/src/client/services/websocket.ts#L24-L102))
 
 - Factory `createEventClient(baseUrl)` manages a WebSocket connection.
 - `on(type, handler)` provides strongly-typed event listeners for `filesystem.changed`, `disk.changed`, `network.changed`, `usb.changed`, and `bluetooth.changed`, returning clean unsubscription closures.
